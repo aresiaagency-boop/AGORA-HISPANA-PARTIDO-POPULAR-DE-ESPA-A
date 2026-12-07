@@ -38,6 +38,8 @@ export interface EstadoVivo {
   temas: { tema: string; n: number }[];
   informe: { creado: string; modelo: string; puntos: { titulo: string; url: string; porque: string }[] } | null;
   modeloListo: boolean;
+  /** El último intento de resumen con modelo falló. */
+  informeFallo: boolean;
 }
 
 let n8nCache: { t: number; ok: boolean } | null = null;
@@ -94,7 +96,7 @@ export async function estadoVivo(): Promise<EstadoVivo> {
   const base = await motor();
   // Con base en memoria (demo sin PostgreSQL) cada función de Vercel tiene la suya: la que pinta el panel lee las fuentes ella misma.
   // El Observador respeta su intervalo, así que esto ocurre una vez por instancia.
-  if (base.tipo === 'memoria') await observar('panel', false).catch(() => undefined);
+  if (base.tipo === 'memoria') await observar('panel', false, false).catch(() => undefined);
   const filas = await q<Conexion>('SELECT canal, nombre, via, estado, cuenta, detalle FROM conexiones ORDER BY canal');
   const eventos = await q<{ objeto: string; n: number }>(`SELECT objeto, count(*)::int AS n FROM registro_auditoria WHERE creada > now() - interval '10 minutes' GROUP BY objeto`);
   const ev = (o: string) => eventos.find((e) => e.objeto === o)?.n ?? 0;
@@ -153,9 +155,10 @@ export async function estadoVivo(): Promise<EstadoVivo> {
     ],
     bajas: await n('SELECT count(*)::int AS n FROM personas WHERE baja IS NOT NULL'),
     novedades: await novedades(),
-    temas: await q<{ tema: string; n: number }>(`SELECT coalesce(tema, 'General') AS tema, count(*)::int AS n FROM novedades WHERE detectado > now() - interval '7 days' GROUP BY 1 ORDER BY 2 DESC`),
+    temas: await q<{ tema: string; n: number }>(`SELECT coalesce(tema, 'General') AS tema, count(*)::int AS n FROM novedades WHERE detectado > now() - interval '7 days' GROUP BY 1 ORDER BY 2 DESC, 1`),
     informe: await informe(),
     modeloListo: modeloListo(),
+    informeFallo: (await uno<{ estado: string }>(`SELECT estado FROM agent_executions WHERE agent_id = 'AG-02' AND canal = 'informe' ORDER BY id DESC LIMIT 1`))?.estado === 'error',
     indicadores: await indicadores(),
     horas: await porHora(),
     latencias: (await q<{ ms: number }>(`SELECT ms FROM agent_executions WHERE agent_id = 'AG-01' ORDER BY id DESC LIMIT 24`)).map((x) => x.ms).reverse(),

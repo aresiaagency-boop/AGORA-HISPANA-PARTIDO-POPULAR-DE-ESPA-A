@@ -13,7 +13,7 @@ export async function pedir(sistema: string, usuario: string, maxTokens = 900): 
   try {
     if (proveedor() === 'anthropic') {
       const r = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST', signal: AbortSignal.timeout(30_000),
+        method: 'POST', signal: AbortSignal.timeout(25_000),
         headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY ?? '', 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
         body: JSON.stringify({ model: modelo, max_tokens: maxTokens, system: sistema, messages: [{ role: 'user', content: usuario }] }),
       });
@@ -22,7 +22,7 @@ export async function pedir(sistema: string, usuario: string, maxTokens = 900): 
       return { texto: (j.content ?? []).filter((b) => b.type === 'text').map((b) => b.text ?? '').join(''), modelo, ms: Date.now() - t0 };
     }
     const r = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST', signal: AbortSignal.timeout(30_000),
+      method: 'POST', signal: AbortSignal.timeout(25_000),
       headers: { authorization: `Bearer ${process.env.OPENAI_API_KEY ?? ''}`, 'content-type': 'application/json' },
       body: JSON.stringify({ model: modelo, max_completion_tokens: maxTokens, messages: [{ role: 'system', content: sistema }, { role: 'user', content: usuario }] }),
     });

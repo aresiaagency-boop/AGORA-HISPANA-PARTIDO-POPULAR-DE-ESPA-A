@@ -14,11 +14,13 @@ const ENTIDADES: Record<string, string> = {
 };
 // Los signos de menor y mayor decodificados se cambian por comillas angulares: un titular nunca vuelve a ser una etiqueta.
 const signo = (c: string) => (c === '<' ? '‹' : c === '>' ? '›' : c);
+const punto = (n: number) => (n < 32 || n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff) ? ' ' : signo(String.fromCodePoint(n)));
 const limpiar = (s: string) =>
   s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, ' ')
-    .replace(/&#(\d{2,6});/g, (_, n) => signo(String.fromCodePoint(Number(n))))
-    .replace(/&#x([0-9a-f]{2,5});/gi, (_, h) => signo(String.fromCodePoint(parseInt(h, 16))))
+    .replace(/&#(\d{2,6});/g, (_, n) => punto(Number(n)))
+    .replace(/&#x([0-9a-f]{2,5});/gi, (_, h) => punto(parseInt(h, 16)))
     .replace(/&([a-zA-Z]{2,7});/g, (m, n) => ENTIDADES[n] ?? m)
+    .replace(/[\u0000-\u001f]+/g, ' ')
     .replace(/\s+/g, ' ').trim();
 const enDominio = (url: string, dominios: string[]) => { try { const u = new URL(url); return u.protocol === 'https:' && dominios.includes(u.hostname); } catch { return false; } };
 
@@ -74,14 +76,19 @@ export interface Punto { titulo: string; url: string; porque: string }
 
 /** Lee la respuesta del modelo sin fiarse de ella: solo índices válidos y una frase en texto plano, sin enlaces. */
 export function leerInforme(texto: string, items: { titulo: string; url: string }[]): Punto[] {
-  let datos: unknown;
-  try { datos = JSON.parse(texto.match(/\[[\s\S]*\]/)?.[0] ?? ''); } catch { return []; }
+  let datos: unknown = null;
+  const cierres = [...texto.matchAll(/\]/g)].map((m) => m.index).slice(-6).reverse();
+  buscar: for (const fin of cierres) {
+    for (let i = texto.indexOf('['), n = 0; i >= 0 && i < fin && n < 12; i = texto.indexOf('[', i + 1), n++) {
+      try { const d: unknown = JSON.parse(texto.slice(i, fin + 1)); if (Array.isArray(d)) { datos = d; break buscar; } } catch { /* ese corchete era prosa */ }
+    }
+  }
   if (!Array.isArray(datos)) return [];
   const vistos = new Set<number>();
   const puntos: Punto[] = [];
   for (const d of datos as { i?: unknown; porque?: unknown }[]) {
     const i = Number(d?.i);
-    const porque = String(d?.porque ?? '').replace(/<[^>]*>/g, ' ').replace(/https?:\/\/\S+/g, ' ').replace(/\s+/g, ' ').trim();
+    const porque = String(d?.porque ?? '').replace(/<[^>]*>/g, ' ').replace(/https?:\/\/\S+/g, ' ').replace(/\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/\S*)?/gi, ' ').replace(/\s+/g, ' ').trim();
     if (!Number.isInteger(i) || i < 0 || i >= items.length || vistos.has(i) || porque.length < 8) continue;
     vistos.add(i);
     puntos.push({ titulo: items[i].titulo, url: items[i].url, porque: porque.slice(0, 200) });
@@ -99,6 +106,8 @@ Responde solo con JSON: [{"i": número del titular, "porque": "frase"}].`;
 async function informar(correlacion: string): Promise<void> {
   if (!modeloListo()) return;
   if (await uno(`SELECT id FROM informes_ia WHERE creado > now() - interval '6 hours'`)) return;
+  // Un intento fallido espera una hora: sin esto, cada pasada repetiría una llamada de pago que no sale.
+  if (await uno(`SELECT id FROM agent_executions WHERE agent_id = 'AG-02' AND canal = 'informe' AND estado = 'error' AND creada > now() - interval '1 hour'`)) return;
   const items = await q<{ titulo: string; url: string; tipo: string }>(
     `SELECT titulo, url, tipo FROM novedades WHERE detectado > now() - interval '3 days' ORDER BY (tipo = 'oficial') DESC, id DESC LIMIT 40`);
   if (items.length < 3) return;
@@ -115,7 +124,7 @@ export interface Lectura { fuente: string; ok: boolean; detalle: string; nuevas:
 
 let enCurso = false;
 
-export async function observar(actor: string, forzar = false): Promise<{ omitida: boolean; lecturas: Lectura[] }> {
+export async function observar(actor: string, forzar = false, conInforme = true): Promise<{ omitida: boolean; lecturas: Lectura[] }> {
   // Una pasada a la vez por instancia, y el turno se reserva en la base ANTES de leer: veinte llamadas simultáneas no son veinte pasadas.
   if (enCurso) return { omitida: true, lecturas: [] };
   enCurso = true;
@@ -128,11 +137,11 @@ export async function observar(actor: string, forzar = false): Promise<{ omitida
          RETURNING id`);
       if (!turno) return { omitida: true, lecturas: [] };
     }
-    return await pasada(actor);
+    return await pasada(actor, conInforme);
   } finally { enCurso = false; }
 }
 
-async function pasada(actor: string): Promise<{ omitida: boolean; lecturas: Lectura[] }> {
+async function pasada(actor: string, conInforme: boolean): Promise<{ omitida: boolean; lecturas: Lectura[] }> {
 
   const correlacion = nuevaCorrelacion();
   const lecturas: Lectura[] = [];
@@ -144,7 +153,7 @@ async function pasada(actor: string): Promise<{ omitida: boolean; lecturas: Lect
     try {
       const r = await fetch(f.url, {
         headers: { 'user-agent': 'AgoraHispana-Observador/1.0', accept: 'text/html,application/rss+xml,application/xml' },
-        signal: AbortSignal.timeout(12_000), cache: 'no-store', redirect: 'manual',
+        signal: AbortSignal.timeout(8_000), cache: 'no-store', redirect: 'manual',
       });
       if (r.status >= 300 && r.status < 400) detalle = 'La fuente redirige a otra dirección: no se sigue.';
       else if (!r.ok) detalle = `La fuente respondió ${r.status}.`;
@@ -170,7 +179,7 @@ async function pasada(actor: string): Promise<{ omitida: boolean; lecturas: Lect
     }
     lecturas.push({ fuente: f.id, ok, detalle, nuevas });
   }
-  try { await informar(correlacion); } catch { /* sin resumen: los titulares siguen ahí */ }
+  if (conInforme) try { await informar(correlacion); } catch { /* sin resumen: los titulares siguen ahí */ }
   await auditar(actor, 'leer', 'observador', { lecturas }, correlacion);
   return { omitida: false, lecturas };
 }

@@ -308,7 +308,7 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
                   {e.informe.puntos.map((x) => <a key={x.url} className="nov resumen" href={x.url} target="_blank" rel="noopener noreferrer"><span>{x.porque}</span><small>{x.titulo}</small></a>)}
                   <p className="tenue">Resumen hecho con IA sobre los titulares leídos el {dia.format(new Date(e.informe.creado))}. Sin verificar: abre cada enlace.</p>
                 </>
-              : <p className="tenue">{e.modeloListo ? 'El resumen se redacta en la próxima lectura con noticias.' : 'Sin modelo conectado: falta la clave del modelo en Vercel. Mientras tanto ves los titulares tal cual.'}</p>}
+              : <p className="tenue">{e.modeloListo ? (e.informeFallo ? 'El modelo no devolvió un resumen válido en el último intento. Se reintenta en una hora.' : 'El resumen se redacta en la próxima lectura con noticias.') : 'Sin modelo conectado: falta la clave del modelo en Vercel. Mientras tanto ves los titulares tal cual.'}</p>}
           </div></section>
         <section className="panel"><div className="panel-cab"><h3>En los medios</h3><span className="meta">sin verificar</span></div>
           <div className="panel-cuerpo nov-col">

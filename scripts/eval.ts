@@ -127,7 +127,11 @@ const informe = (nombre: string, total: number, malos: string[]) => {
   if (sucio.length !== 1 || /<|https?:/.test(sucio[0].porque) || sucio[0].url !== items[0].url) malos.push('deja pasar HTML, enlaces o índices inventados');
   if (leerInforme('no es json', items).length !== 0 || leerInforme('{"i":0}', items).length !== 0) malos.push('acepta una respuesta que no es una lista');
   if (leerInforme(JSON.stringify(Array.from({ length: 9 }, () => ({ i: 0, porque: 'frase suficientemente larga' }))), items).length !== 1) malos.push('no deduplica');
-  informe('resumen con modelo', 4, malos);
+  const prosa = leerInforme('Mis elegidos [ver abajo]: [{"i":0,"porque":"Se convoca la sesión de investidura en el Congreso."}] y nada más [fin].', items);
+  if (prosa.length !== 1 || prosa[0].url !== items[0].url) malos.push('un corchete en la prosa anula el resumen');
+  const dominio = leerInforme('[{"i":1,"porque":"Mira www.malo.example/oferta para saber más de la reforma."}]', items);
+  if (dominio.length !== 1 || /malo\.example/.test(dominio[0].porque)) malos.push('deja pasar un dominio sin https');
+  informe('resumen con modelo', 6, malos);
 }
 
 if (fallos) { console.error(`\n${fallos} evaluaciones fallan.`); process.exit(1); }

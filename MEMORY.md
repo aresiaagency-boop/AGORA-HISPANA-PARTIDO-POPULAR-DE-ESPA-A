@@ -88,3 +88,11 @@ Construida la beta completa: consola con 21 secciones, Mission Control en vivo c
 - Maker y Verifier compartieron directorio y puerto y se pisaron. El Verifier va en worktree propio y puerto distinto.
 - `ON CONFLICT DO NOTHING` en la 004: una vez aplicada en producción, corregir una ficha del programa exige migración nueva.
 - 47 comprobaciones e2e; evaluaciones: voto 16, hooks 8, límites 13, ranking 5, guiones 3, orbe 16, observador 10, programa y menú 41, resumen con modelo 4.
+
+### Segunda verificación (7 de diciembre, noche)
+- Veredicto del Verifier sobre `c01ef77`: apto para producción en demo, con PostgreSQL y sin clave de modelo. 47/47 e2e también contra PostgreSQL 16 real y migración probada sobre una base como la de main.
+- No apto todavía para encender el resumen con modelo: sin probar con un modelo real y el identificador por defecto `claude-opus-5-5` está sin confirmar en la documentación.
+- Después de `c01ef77` hay un commit de endurecimiento (reintento del modelo cada hora como mucho, panel que avisa si falla, tiempos de espera más cortos, entidades y corchetes) comprobado solo con evals y e2e, no por el Verifier.
+- Pendiente de revisión humana en inmigración: detalles de las medidas 38, 44, 45 y 46, y la medida 98 (prioridad en ayudas según arraigo), que no está en ningún tema.
+- Pendiente: el turno del Observador no es atómico entre dos instancias sobre la misma base (dos pasadas en 2 de 6 rondas); rótulo de demo cortado en la cabecera móvil; PEPE local responde muy largo con las fichas del programa.
+- Producción sigue en `cd2f8b1`. El owner no ha dado todavía la orden expresa de subir.
