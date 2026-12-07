@@ -12,7 +12,7 @@ const ERRORES: Record<string, string> = {
   credenciales: 'El correo o la contraseña no coinciden.',
   intentos: 'Demasiados intentos. Espera unos minutos.',
   google: 'Google no ha confirmado tu identidad. Vuelve a intentarlo.',
-  demo: 'La demostración está reservada al equipo. Tu cuenta no figura en él.',
+  demo: 'La demostración está reservada al equipo y a su lista de prueba. Tu cuenta no figura.',
   origen: 'La petición no venía de esta aplicación.',
 };
 

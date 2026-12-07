@@ -13,4 +13,6 @@ export const ROTULO = esDemo ? 'Demo · propuesta para el Partido Popular · no 
 export const RESPONSABLE =
   process.env.RESPONSABLE_TRATAMIENTO ?? 'los promotores de Ágora Hispana (responsable pendiente de designar)';
 
-export const ORIGEN = process.env.APP_ORIGEN ?? 'http://localhost:3000';
+// En una vista previa de Vercel el origen es el de la rama, para que el acceso con Google vuelva a ella y no a producción.
+const rama = process.env.VERCEL_ENV === 'preview' ? process.env.VERCEL_BRANCH_URL : undefined;
+export const ORIGEN = rama ? `https://${rama}` : process.env.APP_ORIGEN ?? 'http://localhost:3000';

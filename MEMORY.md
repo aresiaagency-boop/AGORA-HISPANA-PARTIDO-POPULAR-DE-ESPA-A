@@ -14,7 +14,15 @@
 - 2026-11-11 · Dominio de producción en Vercel: `agorahispanapp.vercel.app` (visto en el panel; sin despliegue porque el repositorio sigue vacío). El flujo de n8n ya está generado con esa URL.
 - 2026-11-11 · Añadidos: alta en embudo con progreso, `/mi-espacio`, sección 21 Cumplimiento, Mission Control simétrico con embudo de usuarios, difusión de publicaciones (operación 19.06, en borrador), modelo de PEPE configurable (`PEPE_MODELO`).
 
+- 2026-12-07 · **Manda el prompt maestro OS 3.0** (`docs/os3/PROMPT_MAESTRO_OS3.md`). Incremento 1 en la rama `os3-staging`, sin tocar producción.
+- 2026-12-07 · `LivingGoldenOrb` y `HexagonalGravityField` están en `aresiaagency-boop/buroinstant` (@6113509). El repositorio `flydish` solo tiene un README: el fondo de ondas de FlyDish **no se ha encontrado**.
+- 2026-12-07 · `npm run check`: 60 evaluaciones (se añade `orbe`, 15). `npm run e2e`: 34 comprobaciones, incluida la secuencia de la orbe por SSE (recibir → consultar → responder).
+- 2026-12-07 · Producción, sesión de owner: sin errores de consola de la app; Base de datos, Google, Gmail y vidIQ en línea; n8n y redes pendientes.
+- 2026-12-07 · La plantilla de WhatsApp leía la dirección y la clave de Evolution del mensaje entrante. Corregido en `scripts/n8n/construir-pepe.mjs` (`EVOLUTION_URL`, `EVOLUTION_INSTANCIA`, credencial). Sin probar en n8n.
+- 2026-12-07 · «Mission Control» pasa a llamarse **Visión de Control** y muestra cifras medidas de lectura rápida.
+
 ## Intentos fallidos (no repetir)
+- Ejecutar `npm run e2e` después de `scripts/capturas.mjs` sobre la misma instancia: falla porque las capturas ya consumieron los datos de semilla. E2E va siempre con la app recién arrancada.
 - Mapa de conexiones con `viewBox` fijo: etiquetas ilegibles en escritorio y móvil. Sustituido por geometría a tamaño real del contenedor (`plano()`), con dos columnas en estrecho.
 - Firma HMAC verificada en un nodo Code de n8n: exige `crypto`, que n8n bloquea por defecto. Sustituido por credencial Header Auth en el webhook.
 - Brillo exterior en los cristales con `box-shadow` o `filter`: `clip-path` lo recorta. El filo de plasma va como fondo del propio cristal y el brillo, por dentro.
@@ -38,14 +46,53 @@
 Construida la beta completa: consola con 21 secciones, Mission Control en vivo con cristal de diamante y filo de plasma táctil, Estudio Viral F1–F9, PEPE local y flujo de n8n, alta con OAuth y firma, Correo (HERMES), Embajadores, evals y QA visual.
 
 ## Próximos pasos
-1. Owner: dar acceso al repositorio a la app de GitHub de Claude y subir a `main`.
-2. Owner: variables en Vercel (`docs/variables-entorno.md`) y pasos de `docs/acciones-owner.md`.
-3. Importar el flujo en n8n, crear las dos credenciales Header Auth y probar con «estado».
-4. Crear y enlazar en vidIQ las cuentas de Instagram, Facebook y TikTok de Ágora.
-5. Verificar la ficha de la regularización y producir la primera pieza real (oportunidad de 91 puntos) con Higgsfield, previa aprobación de créditos.
-6. Convertir en Routines: resumen de las 07:00 y radar semanal.
+1. Owner: revisar la vista previa de `os3-staging` y autorizar (o no) el paso a producción.
+2. Owner: decidir los seis puntos de compatibilidad de `docs/os3/00-auditoria.md` (sección 12).
+3. Owner: localizar el fondo original de ondas de FlyDish, o confirmar que se queda el campo hexagonal.
+4. Incremento 2: lectura de fuentes oficiales, versión y huella por documento, fichas rehechas contra pp.es, BOE y el resto.
+5. Seguridad pendiente: TLS en la base, rotar la clave de Evolution, MFA, copias de seguridad.
 
-## Sesión — 2026-11-11
-- Añadido: alta en embudo con progreso y porcentaje, espacio del usuario (`/mi-espacio`), sección 21 Cumplimiento, Mission Control simétrico con embudo de usuarios y marca Ágora en el núcleo, difusión de cada publicación por correo (borrador, operación 19.06) y modelo de PEPE configurable (`PEPE_MODELO`, por defecto gpt-4.1).
-- Rechazado de nuevo: cuenta VIP de BUROFAST como incentivo y logo central basado en el del partido.
-- Las referencias legales de Cumplimiento están sin revisar por jurista.
+## Sesión del 7 de diciembre de 2026 (tarde) · OS 3.0, incremento 2
+
+### Hechos verificados
+- Elecciones generales el 29-N-2026; el PP publicó el programa «Reconstrucción Nacional» en programaelectoralpp.com. pp.es ya no tiene propuestas por temas.
+- Afiliación oficial: https://afiliado.pp.es/afiliate.
+- «Gmail respondió 403» era la API de Gmail sin habilitar en Google Cloud. Habilitada. Gmail está conectado con la cuenta del owner.
+- La app de OAuth está en «Prueba» con un solo usuario de prueba. Google no deja publicarla sin URL de privacidad.
+- pp.es es Drupal 11, sin RSS. Los titulares van en `<h4><a href="https://www.pp.es/actualidad/articulos/…">`.
+- Una migración que inserta fichas hacía que la semilla se saltara entera: la guarda de la semilla ahora ignora `prog26-%`.
+- La consola se desplaza dentro de un contenedor: una captura «fullPage» no baja. Hay que desplazar el contenedor.
+- 68 evaluaciones (voto, hooks, límites, ranking, guiones, orbe, observador, programa y menú) y 43 comprobaciones e2e.
+
+### Intentos fallidos
+- WebFetch a `programaelectoralpp.com/dinamico/`: sin robots.txt legible. Se usó el PDF.
+- El Chrome de la sesión se desconectó a mitad; se siguió en el otro Chrome del owner (mismas cuentas).
+
+### Próximos pasos
+1. Publicar la app de OAuth cuando `/privacidad` esté en producción; volver a autorizar Gmail después.
+2. Reimportar en n8n el flujo corregido antes de conectar WhatsApp (el borrador importado el 11-N lee URL y clave del mensaje).
+3. Revisión humana de las 46 medidas y de las fichas antiguas de la semilla.
+4. Observador: redes sociales, las otras nueve fuentes, versión y huella por documento.
+5. Estudio editorial: revisar la rúbrica de «enganche» frente a OS 3.0.
+
+### Segunda entrega del mismo día
+- Dirección no quiere conexiones ni métricas técnicas en Visión de Control: quiere noticias del partido, temas, resumen y decisiones. Hecho; conexiones en Configuración.
+- Resumen del día con modelo vía `src/lib/modelo.ts`. Sin clave en Vercel no hay resumen. Sin probar con modelo real.
+- El borrador de n8n `IDYU85wWCXaU9Ugt` ya tiene la versión corregida (no lee URL ni clave del mensaje). Sigue sin credenciales y con cuatro marcadores `CAMBIA-ESTO` de Evolution.
+- En la vista previa de Vercel cada función tiene su propia base en memoria: lo que escribe el Observador no lo ve `/api/v1/estado`. Para ver noticias en staging hace falta `DATABASE_URL_STAGING`.
+- Desde Vercel el Observador sí lee: pp.es 6 titulares, medios 40.
+- Dirección quiere «conversión sutil» con LLM. No se construye: la persuasión es abierta (programa con fuente, invitación al canal oficial) y PEPE no orienta el voto.
+
+### Lecciones de la verificación del 7 de diciembre
+- Pedir a un modelo «¿es correcto?» valida frases ciertas pero incompletas. Para contenido político hay que pedir «todas las cláusulas, también las restrictivas» y contar las medidas del bloque.
+- Maker y Verifier compartieron directorio y puerto y se pisaron. El Verifier va en worktree propio y puerto distinto.
+- `ON CONFLICT DO NOTHING` en la 004: una vez aplicada en producción, corregir una ficha del programa exige migración nueva.
+- 47 comprobaciones e2e; evaluaciones: voto 16, hooks 8, límites 13, ranking 5, guiones 3, orbe 16, observador 10, programa y menú 41, resumen con modelo 4.
+
+### Segunda verificación (7 de diciembre, noche)
+- Veredicto del Verifier sobre `c01ef77`: apto para producción en demo, con PostgreSQL y sin clave de modelo. 47/47 e2e también contra PostgreSQL 16 real y migración probada sobre una base como la de main.
+- No apto todavía para encender el resumen con modelo: sin probar con un modelo real y el identificador por defecto `claude-opus-5-5` está sin confirmar en la documentación.
+- Después de `c01ef77` hay un commit de endurecimiento (reintento del modelo cada hora como mucho, panel que avisa si falla, tiempos de espera más cortos, entidades y corchetes) comprobado solo con evals y e2e, no por el Verifier.
+- Pendiente de revisión humana en inmigración: detalles de las medidas 38, 44, 45 y 46, y la medida 98 (prioridad en ayudas según arraigo), que no está en ningún tema.
+- Pendiente: el turno del Observador no es atómico entre dos instancias sobre la misma base (dos pasadas en 2 de 6 rondas); rótulo de demo cortado en la cabecera móvil; PEPE local responde muy largo con las fichas del programa.
+- Producción sigue en `cd2f8b1`. El owner no ha dado todavía la orden expresa de subir.

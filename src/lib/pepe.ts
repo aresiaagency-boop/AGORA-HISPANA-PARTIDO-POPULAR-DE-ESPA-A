@@ -1,6 +1,6 @@
 // PEPE, el orquestador. Si hay n8n (PEPE_N8N_URL) le pasa el mensaje con su credencial;
 // si no, o si n8n falla, responde en modo local con intenciones deterministas.
-import { q, uno, auditar } from './db';
+import { q, uno, auditar, emitir, nuevaCorrelacion } from './db';
 import { buscarFichas } from './operaciones';
 import { PLAZOS, ELECCIONES } from './voto';
 
@@ -38,7 +38,7 @@ async function local(mensaje: string, equipo: boolean, actor: string): Promise<{
   }
   if (equipo && /\b(radar|oportunidad|ranking|guion|lote|viral)/.test(m)) {
     const o = await q('SELECT titulo, puntuacion, estado FROM oportunidades ORDER BY puntuacion DESC LIMIT 4');
-    return { texto: `Ranking del Estudio Viral:\n${o.map((x) => `· ${x.puntuacion} · ${x.estado} · ${x.titulo}`).join('\n')}\nPara generar un guion, abre Estudio Viral y pulsa «Generar guion» en una oportunidad de 70 o más.`, herramienta: 'ranking_oportunidades' };
+    return { texto: `Ranking del Estudio editorial:\n${o.map((x) => `· ${x.puntuacion} · ${x.estado} · ${x.titulo}`).join('\n')}\nPara generar un guion, abre Estudio Viral y pulsa «Generar guion» en una oportunidad de 70 o más.`, herramienta: 'ranking_oportunidades' };
   }
   if (equipo && /\b(estado|resumen|conexion)/.test(m)) {
     const c = await q('SELECT nombre, estado FROM conexiones ORDER BY canal');
@@ -68,11 +68,17 @@ async function local(mensaje: string, equipo: boolean, actor: string): Promise<{
 
 export async function pepe(mensaje: string, o: { sesion: string; equipo: boolean; actor: string }): Promise<RespuestaPepe> {
   const limpio = mensaje.trim().slice(0, 2000);
+  const correlacion = nuevaCorrelacion();
+  const inicio = Date.now();
+  await emitir('pepe.recibir', 'pepe', { canal: 'app' }, correlacion);
   const primera = !(await uno('SELECT 1 AS x FROM conversaciones WHERE sesion = $1 LIMIT 1', [o.sesion]));
   const remoto = await porN8n(limpio, o.sesion, o.equipo);
   const r = remoto ? { texto: remoto, herramienta: null as string | null } : await local(limpio, o.equipo, o.actor);
+  if (r.herramienta === 'buscar_programa' || r.herramienta === 'puedo_votar') await emitir('pepe.consultar', 'pepe', { herramienta: r.herramienta }, correlacion);
   const texto = primera ? `Soy Pepe, un asistente de inteligencia artificial de Ágora Hispana.\n${r.texto}` : r.texto;
+  const modo = remoto ? 'n8n' : 'local';
   await q('INSERT INTO conversaciones (canal, sesion, entrada, salida, herramienta) VALUES ($1,$2,$3,$4,$5)', ['app', o.sesion, limpio, texto, r.herramienta]);
-  await auditar('pepe', 'responder', 'pepe', { herramienta: r.herramienta, modo: remoto ? 'n8n' : 'local' });
-  return { texto, herramienta: r.herramienta, modo: remoto ? 'n8n' : 'local' };
+  await q(`INSERT INTO agent_executions (agent_id, correlation_id, canal, modo, estado, ms) VALUES ('AG-01',$1,'app',$2,$3,$4)`, [correlacion, modo, r.herramienta === 'escalar_humano' ? 'escalado' : 'completado', Date.now() - inicio]);
+  await auditar('pepe', 'responder', 'pepe', { herramienta: r.herramienta, modo }, correlacion);
+  return { texto, herramienta: r.herramienta, modo };
 }

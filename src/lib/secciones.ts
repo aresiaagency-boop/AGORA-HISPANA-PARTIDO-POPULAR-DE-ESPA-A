@@ -21,9 +21,13 @@ const op = (codigo: string, nombre: string, hace: string, payload: Record<string
   ({ codigo, nombre, hace, payload, control });
 
 export const SECCIONES: Seccion[] = [
-  { codigo: '00', slug: '', nombre: 'Mission Control', sub: 'Estado en tiempo real', agente: 'PEPE', alcance: 'Completa', ops: [] },
+  { codigo: '00', slug: '', nombre: 'Visión de Control', sub: 'Estado en tiempo real', agente: 'PEPE', alcance: 'Completa', ops: [] },
+  { codigo: '23', slug: 'observatorio', nombre: 'Observatorio', sub: 'Fuentes, novedades e indicadores', agente: 'AG-02 · AG-04 · AG-10', alcance: 'Básica',
+    ops: [op('23.01', 'Leer fuentes ahora', 'El Observador lee pp.es y los titulares de medios, y registra lo nuevo. Lista cerrada de dominios.', {}, 'Sin modelo')],
+  },
+  { codigo: '24', slug: 'workstations', nombre: 'Workstations', sub: 'Los agentes del sistema y su estado real', agente: 'AG-10', alcance: 'Completa', ops: [] },
   {
-    codigo: '22', slug: 'afiliados', nombre: 'Afiliados VIP', sub: 'Aprobación y gestión de cada perfil', agente: 'Dirección', alcance: 'Completa',
+    codigo: '22', slug: 'afiliados', nombre: 'Miembros', sub: 'Aprobación y gestión de cada perfil', agente: 'Dirección', alcance: 'Completa',
     ops: [
       op('05.04', 'Aprobar o rechazar', 'Decide si un perfil nuevo entra. Queda registrado quién lo decidió.', { persona_id: '', decision: 'aprobar' }, 'Humano'),
       op('05.05', 'Editar perfil', 'Corrige nombre, municipio, origen o teléfono.', { persona_id: '', nombre: '' }),
@@ -31,11 +35,11 @@ export const SECCIONES: Seccion[] = [
     ],
   },
   {
-    codigo: '01', slug: 'programa', nombre: 'Programa', sub: 'Políticas explicadas y fuentes', agente: 'Programa', alcance: 'Completa',
+    codigo: '01', slug: 'programa', nombre: 'Programa 2026', sub: 'Propuestas del partido, fichas y fuentes', agente: 'Programa', alcance: 'Completa',
     ops: [op('01.05', 'Responder consulta', 'Busca en las fichas verificadas y contesta con su fuente.', { pregunta: '¿Qué cambia con la nacionalidad?' }, 'Solo fichas publicadas')],
   },
   {
-    codigo: '02', slug: 'mi-camino', nombre: 'Mi camino', sub: 'Voto, nacionalidad y afiliación', agente: 'Guía', alcance: 'Completa',
+    codigo: '02', slug: 'mi-camino', nombre: 'Mi camino', sub: 'Voto, nacionalidad y trámites', agente: 'Guía', alcance: 'Completa',
     ops: [op('02.01', '¿Puedo votar?', 'Motor determinista con reglas del INE.', { nacionalidadEspanola: false, pasaporteUE: false, pais: 'Colombia', residenciaLegal: true, anosResidencia: 6 }, 'Sin modelo; eval/voto.jsonl')],
   },
   { codigo: '03', slug: 'punto-qr', nombre: 'Punto QR', sub: 'Atención en actos y comercios', agente: 'Guía', alcance: 'Básica', ops: [] },
@@ -49,7 +53,7 @@ export const SECCIONES: Seccion[] = [
   },
   { codigo: '06', slug: 'campanas', nombre: 'Campañas', sub: 'Estrategia y segmentos', agente: 'CALÍOPE', alcance: 'Básica', ops: [] },
   {
-    codigo: '07', slug: 'estudio-viral', nombre: 'Estudio Viral', sub: 'Contenido y canales', agente: 'CALÍOPE', alcance: 'Completa',
+    codigo: '07', slug: 'estudio-viral', nombre: 'Estudio editorial', sub: 'Contenido verificable y canales', agente: 'CALÍOPE', alcance: 'Completa',
     ops: [
       op('07.18', 'Radar de tendencias', 'Señales de vidIQ: vídeos que superan la mediana de su creador.', {}, 'Créditos de vidIQ'),
       op('07.19', 'Disección de outliers', 'Patrones confirmados con dos evidencias o más.', {}),
@@ -79,7 +83,7 @@ export const SECCIONES: Seccion[] = [
   { codigo: '17', slug: 'cuentas', nombre: 'Cuentas', sub: 'Gasto y trazabilidad', agente: 'Cuentas', alcance: 'Visible', ops: [] },
   { codigo: '18', slug: 'configuracion', nombre: 'Configuración', sub: 'Reglas, roles y cumplimiento', agente: 'Cumplimiento', alcance: 'Completa', ops: [] },
   {
-    codigo: '19', slug: 'correo', nombre: 'Correo', sub: 'Comunicaciones a afiliados', agente: 'HERMES', alcance: 'Completa',
+    codigo: '19', slug: 'correo', nombre: 'Correo', sub: 'Comunicaciones a la comunidad', agente: 'HERMES', alcance: 'Completa',
     ops: [
       op('19.02', 'Redactar borrador', 'Borrador desde una ficha verificada.', { ficha_id: 'voto-municipal' }, 'Nace en borrador'),
       op('19.04', 'Aprobar correo', 'Puerta humana.', { correo_id: 1, decision: 'aprobar' }, 'Humano'),
@@ -93,6 +97,23 @@ export const SECCIONES: Seccion[] = [
   },
   { codigo: '21', slug: 'cumplimiento', nombre: 'Cumplimiento', sub: 'Garantías legales y de IA', agente: 'TEMIS', alcance: 'Completa', ops: [] },
 ];
+
+// Orden del menú: los módulos de OS 3.0. Una sección que no esté aquí no aparece.
+export const GRUPOS: { nombre: string; codigos: string[] }[] = [
+  { nombre: 'Núcleo', codigos: ['00', '15', '24'] },
+  { nombre: 'Observatorio del Partido Popular', codigos: ['23', '01', '12'] },
+  { nombre: 'Información ciudadana', codigos: ['02', '03', '04'] },
+  { nombre: 'Comunidad', codigos: ['22', '05', '13', '10', '20', '14'] },
+  { nombre: 'Calendario y territorio', codigos: ['08', '09'] },
+  { nombre: 'Comunicación multicanal', codigos: ['07', '11', '19', '06'] },
+  { nombre: 'Gobernanza', codigos: ['21', '18', '16', '17'] },
+];
+export const MENU = GRUPOS.flatMap((g) =>
+  g.codigos.map((c) => {
+    const s = SECCIONES.find((x) => x.codigo === c)!;
+    return { codigo: s.codigo, slug: s.slug, nombre: s.nombre, alcance: s.alcance, grupo: g.nombre };
+  }),
+);
 
 export const porSlug = (slug: string) => SECCIONES.find((s) => s.slug === slug);
 export const OPS_PUBLICAS = new Set(['02.01']);

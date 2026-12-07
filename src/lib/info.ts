@@ -1,7 +1,9 @@
 // Punto de información de cada sección: qué es y qué hace, en dos frases.
 export const INFO: Record<string, [string, string]> = {
-  '': ['El tablero central del sistema.', 'Muestra en vivo las diez conexiones, el embudo de usuarios, lo que espera aprobación y la actividad. Tocar un nodo abre su detalle.'],
-  afiliados: ['El registro de afiliados VIP.', 'Cada persona que se registra aparece aquí en espera. Dirección la aprueba o la rechaza, ve todos sus datos y consentimientos, y puede editarla, darla de baja o borrarla.'],
+  '': ['El panel central del sistema.', 'Reúne las cifras medidas que hay que ver de un vistazo: conexiones en línea, afiliados, decisiones pendientes, verificación documental, latencia y actividad de 24 horas. Nada es estimado: lo que no se mide dice «sin datos». Tocar un nodo abre su detalle.'],
+  observatorio: ['El centro de inteligencia documental.', 'Muestra las fuentes oficiales registradas, cuándo se verificó cada una y los ocho indicadores del sistema. Un indicador sin datos medidos dice «sin datos»: no se estima.'],
+  workstations: ['El mapa de agentes.', 'Lista las diez workstations y las tres personas digitales con su función, sus herramientas, sus límites y, sobre todo, qué hace cada una hoy de verdad.'],
+  afiliados: ['El registro de miembros de la comunidad.', 'Cada persona que se registra aparece aquí en espera. Dirección la aprueba o la rechaza, ve todos sus datos y consentimientos, y puede editarla, darla de baja o borrarla.'],
   programa: ['La biblioteca de fichas verificadas.', 'Cada ficha explica una ley o una propuesta, cómo afecta hoy y su fuente. PEPE y el Estudio Viral solo pueden afirmar lo que está aquí.'],
   'mi-camino': ['El comprobador «¿Puedo votar?».', 'Con cuatro respuestas calcula si la persona vota, qué trámite necesita y hasta cuándo, según las reglas del INE.'],
   'punto-qr': ['Códigos QR para actos y comercios.', 'Llevarán al comprobador de voto y al alta, y medirán qué punto trae más gente. Prevista.'],

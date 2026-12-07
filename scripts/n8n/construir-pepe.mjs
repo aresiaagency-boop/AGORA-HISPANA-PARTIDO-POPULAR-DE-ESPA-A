@@ -69,6 +69,25 @@ return {
 
 porNombre['OpenAI Chat Model'].parameters = JSON.parse(JSON.stringify(porNombre['OpenAI Chat Model'].parameters).replaceAll('gpt-4o-mini', MODELO));
 
+// ---------- Seguridad del canal de WhatsApp (prompt maestro OS 3.0, sección XII) ----------
+// La plantilla tomaba la URL del servidor y la clave de Evolution del propio mensaje entrante:
+// quien pudiera llamar al webhook podía hacer que n8n llamase a cualquier dirección con esa clave.
+// Ahora la dirección y la instancia son fijas (se dan al generar) y la clave vive en una credencial de n8n.
+const EVOLUTION_URL = (process.env.EVOLUTION_URL ?? 'https://CAMBIA-ESTO-evolution').replace(/\/$/, '');
+const EVOLUTION_INSTANCIA = process.env.EVOLUTION_INSTANCIA ?? 'CAMBIA-ESTO';
+for (const nombre of ['Get Audio', 'whatsapp_response']) {
+  const n = porNombre[nombre];
+  n.parameters.url = n.parameters.url
+    .replace(/\{\{\s*\$\('Edit Fields6'\)\.(item|first\(\))\.json\.instance\.server_url\s*\}\}/, EVOLUTION_URL)
+    .replace(/\{\{\s*\$\('Edit Fields6'\)\.(item|first\(\))\.json\.instance\.instance\s*\}\}/, EVOLUTION_INSTANCIA);
+  n.parameters.headerParameters.parameters = n.parameters.headerParameters.parameters.filter((h) => h.name !== 'apikey');
+  if (!n.parameters.headerParameters.parameters.length) { delete n.parameters.headerParameters; n.parameters.sendHeaders = false; }
+  n.parameters.authentication = 'genericCredentialType';
+  n.parameters.genericAuthType = 'httpHeaderAuth';
+  n.notes = 'Credencial Header Auth «Evolution API»: nombre apikey, valor = clave de la instancia. La dirección es fija.';
+}
+porNombre['Edit Fields6'].parameters.assignments.assignments = porNombre['Edit Fields6'].parameters.assignments.assignments.filter((x) => !['instance.server_url', 'instance.apikey'].includes(x.name));
+
 // ---------- Agente ----------
 const agente = porNombre['AI Agent'];
 agente.name = 'PEPE';
@@ -151,6 +170,7 @@ const texto = JSON.stringify({
 }, null, 2).replaceAll("$('Webhook')", "$('WhatsApp (desactivado)')").replaceAll("$('Code2')", "$('Entrada WhatsApp')");
 
 if (/pinData|apikey"\s*:\s*"[A-Za-z0-9]{16,}/.test(texto)) throw new Error('El flujo generado contiene datos fijados o una clave. No se escribe.');
+if (/body\.(server_url|apikey)|instance\.(server_url|apikey)/.test(texto)) throw new Error('El flujo usa la dirección o la clave del mensaje entrante. No se escribe.');
 writeFileSync(new URL('infrastructure/n8n/pepe.workflow.json', raiz), texto + '\n');
 const total = JSON.parse(texto).nodes.length;
 console.log(`pepe.workflow.json generado: ${total} nodos, backend ${APP}${APP.includes('CAMBIA-ESTO') ? '  ← define APP_ORIGEN y vuelve a generar' : ''}`);

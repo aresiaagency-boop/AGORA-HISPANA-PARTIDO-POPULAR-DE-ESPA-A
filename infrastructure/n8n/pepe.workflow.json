@@ -316,16 +316,8 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $('Edit Fields6').item.json.instance.server_url }}/chat/getBase64FromMediaMessage/{{ $('Edit Fields6').item.json.instance.instance }}",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "apikey",
-              "value": "={{ $('Edit Fields6').item.json.instance.apikey }}"
-            }
-          ]
-        },
+        "url": "=https://CAMBIA-ESTO-evolution/chat/getBase64FromMediaMessage/CAMBIA-ESTO",
+        "sendHeaders": false,
         "sendBody": true,
         "bodyParameters": {
           "parameters": [
@@ -339,7 +331,9 @@
             }
           ]
         },
-        "options": {}
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -348,7 +342,8 @@
         -96
       ],
       "id": "563fe08d-9f65-4a49-bdd9-c1ff03722fb0",
-      "name": "Get Audio"
+      "name": "Get Audio",
+      "notes": "Credencial Header Auth «Evolution API»: nombre apikey, valor = clave de la instancia. La dirección es fija."
     },
     {
       "parameters": {
@@ -421,21 +416,9 @@
         "assignments": {
           "assignments": [
             {
-              "id": "197c2264-f686-4279-865c-1b0b9891e24f",
-              "name": "instance.server_url",
-              "value": "={{ $('WhatsApp (desactivado)').item.json.body.server_url }}",
-              "type": "string"
-            },
-            {
               "id": "b519f9bf-8410-4286-ad43-9c49cb308d17",
               "name": "instance.instance",
               "value": "={{ $('WhatsApp (desactivado)').item.json.body.instance }}",
-              "type": "string"
-            },
-            {
-              "id": "0a23a5ad-9895-4f09-a27e-8d3e2efbfb18",
-              "name": "instance.apikey",
-              "value": "={{ $('WhatsApp (desactivado)').item.json.body.apikey }}",
               "type": "string"
             },
             {
@@ -559,16 +542,8 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $('Edit Fields6').first().json.instance.server_url }}/message/sendText/{{ $('Edit Fields6').first().json.instance.instance }}",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "apikey",
-              "value": "={{ $('Edit Fields6').first().json.instance.apikey }}"
-            }
-          ]
-        },
+        "url": "=https://CAMBIA-ESTO-evolution/message/sendText/CAMBIA-ESTO",
+        "sendHeaders": false,
         "sendBody": true,
         "bodyParameters": {
           "parameters": [
@@ -586,7 +561,9 @@
             }
           ]
         },
-        "options": {}
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -595,7 +572,8 @@
         32
       ],
       "id": "55777486-172d-4cc5-9d98-d1b7837009d3",
-      "name": "Responder por WhatsApp"
+      "name": "Responder por WhatsApp",
+      "notes": "Credencial Header Auth «Evolution API»: nombre apikey, valor = clave de la instancia. La dirección es fija."
     },
     {
       "parameters": {
@@ -613,7 +591,7 @@
       "name": "Postgres Chat Memory"
     },
     {
-      "id": "02cc7a6e-45e5-4b35-a4ab-fcec15e11db4",
+      "id": "0cfe2d31-7acb-4fb1-adb7-409aff387440",
       "name": "App (backend)",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -628,11 +606,11 @@
         "responseMode": "responseNode",
         "options": {}
       },
-      "webhookId": "cd9ad016-322b-4184-ba8a-c0afba1a7b1d",
+      "webhookId": "53304453-f18c-44d8-b2b1-d0f6b2c04399",
       "notes": "Credencial Header Auth: nombre x-agora-token, valor = PEPE_N8N_TOKEN del backend."
     },
     {
-      "id": "ccf2c42a-80fa-4330-a610-0d096ec29e62",
+      "id": "3ced7d3b-a913-48b4-a1cf-fe5467ea3186",
       "name": "Entrada app",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -644,25 +622,25 @@
         "assignments": {
           "assignments": [
             {
-              "id": "2afe1d79-c71c-4a8c-93cd-a5c8f15a0165",
+              "id": "1301ca9a-89cb-40d9-864a-e21948cdfe7d",
               "name": "canal",
               "value": "app",
               "type": "string"
             },
             {
-              "id": "e14d9cb1-f425-4106-92d8-d09ab5c970f9",
+              "id": "f29465f6-20d9-4aab-9136-5f22f7be7784",
               "name": "sesion",
               "value": "={{ 'app:' + $json.body.sesion }}",
               "type": "string"
             },
             {
-              "id": "7dd7304d-dd40-4770-baa7-c2a6e07da430",
+              "id": "2acdef59-4d74-4e79-93b1-550f1c8a2c4b",
               "name": "mensaje",
               "value": "={{ $json.body.mensaje }}",
               "type": "string"
             },
             {
-              "id": "f76ea8ea-e035-4648-af1c-67a9770a355e",
+              "id": "9ea3e3f5-90c1-4398-a1a9-72e96a7d1526",
               "name": "equipo",
               "value": "={{ $json.body.equipo === true }}",
               "type": "boolean"
@@ -673,7 +651,7 @@
       }
     },
     {
-      "id": "c8dbefea-4e73-424f-a525-15bddf901d8f",
+      "id": "c38b2c10-de6a-49ab-9a56-97283a6308b7",
       "name": "¿Por dónde respondo?",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -694,7 +672,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "d7dd04e9-55e8-40ed-8cf3-c828068850fb",
+                    "id": "ec4069f9-6007-4c44-beb7-14d21865c89a",
                     "leftValue": "={{ $('Entrada app').isExecuted ? 'app' : 'whatsapp' }}",
                     "rightValue": "app",
                     "operator": {
@@ -719,7 +697,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "0c31111e-a72c-4c00-b323-6785fb20c8c5",
+                    "id": "91dcf318-59d6-4fad-a631-fd10e656d3cc",
                     "leftValue": "={{ $('Entrada app').isExecuted ? 'app' : 'whatsapp' }}",
                     "rightValue": "whatsapp",
                     "operator": {
@@ -742,7 +720,7 @@
       }
     },
     {
-      "id": "c76edf18-0c0b-4bbc-a8a6-1e67c4c60262",
+      "id": "672a8dff-0290-4052-84c6-f955b78e4d15",
       "name": "Responder a la app",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -757,7 +735,7 @@
       }
     },
     {
-      "id": "405d05d7-b059-4772-a664-ee905c5d7d44",
+      "id": "f7d57427-6218-4383-818b-fdc4abed61b6",
       "name": "buscar_programa",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -779,7 +757,7 @@
       "notes": "Credencial Header Auth: nombre Authorization, valor = «Bearer » + PEPE_N8N_TOKEN."
     },
     {
-      "id": "60351ce4-b995-4758-947f-851e252a96be",
+      "id": "8d31c725-3f35-4424-a44e-6d6604801518",
       "name": "puedo_votar",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -801,7 +779,7 @@
       "notes": "Credencial Header Auth: nombre Authorization, valor = «Bearer » + PEPE_N8N_TOKEN."
     },
     {
-      "id": "ad2e7732-6a85-45ca-96a2-0fec4947990f",
+      "id": "833783d8-84cc-486e-85eb-333f214b7412",
       "name": "registrar_propuesta",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -823,7 +801,7 @@
       "notes": "Credencial Header Auth: nombre Authorization, valor = «Bearer » + PEPE_N8N_TOKEN."
     },
     {
-      "id": "bad8aeaf-7cdc-4b8c-b553-5d5676ad797d",
+      "id": "cefa9ae3-bbb1-4ae2-b7ef-c5a91aac6158",
       "name": "escalar_humano",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,

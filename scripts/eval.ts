@@ -4,6 +4,10 @@ import { readFileSync } from 'node:fs';
 import { puedoVotar } from '../src/lib/voto';
 import { decidir, evaluarHook, generarGuion, puntuar, revisarLimites, type PatronId } from '../src/lib/estudio';
 import { FICHAS, OPORTUNIDADES } from '../src/lib/semilla';
+import { manifiesto } from '../src/lib/orb-events';
+import { leerActualidadPP, leerInforme, leerRss, temaDe } from '../src/lib/observador';
+import { ENLACES_OFICIALES, PROGRAMA, TEMAS, sqlFichasPrograma } from '../src/lib/programa';
+import { GRUPOS, SECCIONES } from '../src/lib/secciones';
 
 const lee = <T>(f: string): T[] => readFileSync(new URL(`../eval/${f}.jsonl`, import.meta.url), 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l) as T);
 let fallos = 0;
@@ -73,6 +77,61 @@ const informe = (nombre: string, total: number, malos: string[]) => {
     if (/logotipo del|voz de |rostro de /i.test(g.prompt_higgsfield)) malos.push(`${o.patron}: el encargo pide marca o persona real`);
   }
   informe('guiones', candidatas.length, malos);
+}
+
+// 6 · Orbe: cada evento del backend se traduce al estado esperado, y lo que no es una operación no la mueve.
+{
+  const casos = lee<{ evento: string; payload: Record<string, unknown>; espera: string | null }>('orbe');
+  informe('orbe', casos.length, casos.filter((c) => (manifiesto(c.evento, c.payload)?.status ?? null) !== c.espera).map((c) => `${c.evento}: esperado ${c.espera}, obtenido ${manifiesto(c.evento, c.payload)?.status ?? null}`));
+}
+
+// 7 · Observador: lo leído es dato. Solo entran enlaces de la lista y nunca se ejecuta su texto.
+{
+  const casos = lee<{ caso: string; tipo: 'pp' | 'rss'; entrada: string; espera: { n: number; tema?: string | null; sin?: string } }>('observador');
+  const malos: string[] = [];
+  for (const c of casos) {
+    const r = c.tipo === 'pp' ? leerActualidadPP(c.entrada) : leerRss(c.entrada);
+    if (r.length !== c.espera.n) malos.push(`${c.caso}: esperaba ${c.espera.n}, obtuvo ${r.length}`);
+    else if (r[0] && c.espera.tema !== undefined && temaDe(r[0].titulo) !== c.espera.tema) malos.push(`${c.caso}: tema ${temaDe(r[0].titulo)}`);
+    else if (r[0] && c.espera.sin && r[0].titulo.includes(c.espera.sin)) malos.push(`${c.caso}: el título conserva ${c.espera.sin}`);
+  }
+  informe('observador', casos.length, malos);
+}
+
+// 8 · Programa 2026: cada tema lleva medidas numeradas, fuente https y ninguna segmentación; el menú no pierde secciones.
+{
+  const malos: string[] = [];
+  const sql = sqlFichasPrograma();
+  if (!/^https:\/\//.test(PROGRAMA.url)) malos.push('la fuente del programa no es https');
+  for (const t of TEMAS) {
+    if (!t.medidas.length) malos.push(`${t.id}: sin medidas`);
+    if (!/^https:\/\//.test(t.contraste[1])) malos.push(`${t.id}: sin fuente de contraste`);
+    for (const [n, x] of t.medidas) if (!String(n).match(/^\d+(–\d+)?$/) || x.length < 15 || x.length > 240) malos.push(`${t.id} · medida ${n}: número o longitud`);
+    if (!sql.includes(`'prog26-${t.id}'`)) malos.push(`${t.id}: falta su ficha en la migración`);
+  }
+  if (sql.includes('[VERIFICAR]')) malos.push('hay texto sin verificar');
+  if ((sql.match(/'\[\]'::jsonb/g) ?? []).length !== TEMAS.length) malos.push('alguna ficha del programa segmenta por perfil');
+  if (!ENLACES_OFICIALES[0][1].startsWith('https://afiliado.pp.es/')) malos.push('la afiliación no apunta al canal del partido');
+  const enMenu = GRUPOS.flatMap((g) => g.codigos);
+  for (const s of SECCIONES) if (enMenu.filter((c) => c === s.codigo).length !== 1) malos.push(`la sección ${s.codigo} no está exactamente una vez en el menú`);
+  informe('programa y menú', TEMAS.length + SECCIONES.length + 4, malos);
+}
+
+// 9 · Resumen con modelo: la respuesta del modelo es dato. Solo valen índices de la lista y una frase en texto plano.
+{
+  const items = [{ titulo: 'Titular uno', url: 'https://www.pp.es/actualidad/articulos/uno/' }, { titulo: 'Titular dos', url: 'https://www.pp.es/actualidad/articulos/dos/' }];
+  const malos: string[] = [];
+  const bien = leerInforme('Aquí va: [{"i":1,"porque":"El partido anuncia una reforma de vivienda."},{"i":0,"porque":"Se convoca la sesión de investidura."}]', items);
+  if (bien.length !== 2 || bien[0].url !== items[1].url || bien[0].titulo !== 'Titular dos') malos.push('no respeta el orden o los datos de la base');
+  const sucio = leerInforme('[{"i":0,"porque":"<script>x</script> mira https://malo.example/ya esto es importante","url":"https://malo.example"},{"i":7,"porque":"índice que no existe en la lista"},{"i":0,"porque":"repetido con el mismo índice"}]', items);
+  if (sucio.length !== 1 || /<|https?:/.test(sucio[0].porque) || sucio[0].url !== items[0].url) malos.push('deja pasar HTML, enlaces o índices inventados');
+  if (leerInforme('no es json', items).length !== 0 || leerInforme('{"i":0}', items).length !== 0) malos.push('acepta una respuesta que no es una lista');
+  if (leerInforme(JSON.stringify(Array.from({ length: 9 }, () => ({ i: 0, porque: 'frase suficientemente larga' }))), items).length !== 1) malos.push('no deduplica');
+  const prosa = leerInforme('Mis elegidos [ver abajo]: [{"i":0,"porque":"Se convoca la sesión de investidura en el Congreso."}] y nada más [fin].', items);
+  if (prosa.length !== 1 || prosa[0].url !== items[0].url) malos.push('un corchete en la prosa anula el resumen');
+  const dominio = leerInforme('[{"i":1,"porque":"Mira www.malo.example/oferta para saber más de la reforma."}]', items);
+  if (dominio.length !== 1 || /malo\.example/.test(dominio[0].porque)) malos.push('deja pasar un dominio sin https');
+  informe('resumen con modelo', 6, malos);
 }
 
 if (fallos) { console.error(`\n${fallos} evaluaciones fallan.`); process.exit(1); }

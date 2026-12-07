@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "eval": "tsx scripts/eval.ts",
     "n8n": "node scripts/n8n/construir-pepe.mjs",
+    "e2e": "node scripts/e2e.mjs",
     "check": "npm run typecheck && npm run eval && npm run build"
   },
   "dependencies": {

@@ -5,6 +5,7 @@ import { esDemo } from './modo';
 import { puedoVotar, FUENTE_VOTO, PLAZOS } from './voto';
 import { decidir, demandaDeSenales, evaluarHook, generarGuion, puntuar, revisarLimites, type PatronId } from './estudio';
 import { enviarGmail, listaPrueba } from './correo';
+import { observar } from './observador';
 
 export interface Ctx { actor: string; rol: string }
 type Manejador = (p: any, ctx: Ctx) => Promise<unknown>;
@@ -13,14 +14,22 @@ function exigir(cond: unknown, mensaje: string): asserts cond { if (!cond) throw
 
 export async function buscarFichas(pregunta: string, limite = 3) {
   const fichas = await q(`SELECT * FROM fichas WHERE estado = 'publicada'`);
-  const palabras = pregunta.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter((w) => w.length > 3);
+  const plano = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const palabras = plano(pregunta).split(/[^a-z0-9]+/).filter((w) => w.length > 3);
   return fichas
     .map((f) => {
-      const texto = `${f.titulo} ${f.que_dice} ${f.efecto_hoy} ${(f.perfiles as string[]).join(' ')}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-      return { f, n: palabras.filter((w) => texto.includes(w.slice(0, 6))).length };
+      const programa = String(f.id).startsWith('prog26-');
+      // En las fichas del programa los avisos de «hoy» y «futuro» son iguales en las doce: no cuentan para buscar.
+      const cuerpo = programa ? `${f.titulo} ${f.que_dice}` : `${f.titulo} ${f.que_dice} ${f.efecto_hoy} ${f.efecto_futuro} ${(f.perfiles as string[]).join(' ')}`;
+      const tokens = plano(cuerpo).split(/[^a-z0-9]+/);
+      // Coincidencia por palabra, no por trozo: «paro» no acierta en «preparo». Las palabras cortas tienen que coincidir enteras.
+      const acierta = (lista: string[]) => palabras.filter((w) => lista.some((t) => (w.length < 6 ? t === w : t.startsWith(w.slice(0, 6))))).length;
+      // Acertar en el título pesa el doble: es de lo que trata la ficha.
+      return { f, n: acierta(tokens), peso: acierta(tokens) + acierta(plano(String(f.titulo)).split(/[^a-z0-9]+/)), programa };
     })
-    .filter((x) => x.n > 0)
-    .sort((a, b) => b.n - a.n)
+    // Las fichas del programa son largas y tocan muchos temas: necesitan dos aciertos y ceden ante una ficha específica.
+    .filter((x) => x.n >= (x.programa ? 2 : 1))
+    .sort((a, b) => b.peso - a.peso || Number(a.programa) - Number(b.programa) || String(a.f.id).localeCompare(String(b.f.id)))
     .slice(0, limite)
     .map((x) => x.f);
 }
@@ -267,4 +276,6 @@ export const MANEJADORES: Record<string, Manejador> = {
     embajadores: await q(`SELECT p.nombre, p.codigo_invitacion, (SELECT count(*)::int FROM personas i WHERE i.invitado_por = p.id) AS altas FROM personas p WHERE p.baja IS NULL ORDER BY altas DESC, p.creada`),
     nota: 'Reconocimiento sin valor económico. Nada se da a cambio de afiliación ni de voto.',
   }),
+
+  '23.01': async (_p, ctx) => observar(ctx.actor, true),
 };

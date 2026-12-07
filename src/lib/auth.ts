@@ -50,7 +50,13 @@ export function rolDe(email: string): Rol {
 export const esEquipo = (s: Sesion | null): s is Sesion => !!s && (s.rol === 'owner' || s.rol === 'equipo');
 
 // En demo toda la aplicación va tras la sesión del equipo.
-export const puedeVerPublico = (s: Sesion | null) => !esDemo || esEquipo(s);
+// Piloto cerrado: en demo el OWNER puede invitar a unas pocas cuentas a probar el alta. Tope fijo para que no sea una puerta trasera.
+export const TOPE_LISTA_PRUEBA = 25;
+export const listaPruebaAlta = () =>
+  (process.env.ALTA_LISTA_PRUEBA ?? '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean).slice(0, TOPE_LISTA_PRUEBA);
+export const enListaPrueba = (email: string) => listaPruebaAlta().includes(email.toLowerCase());
+
+export const puedeVerPublico = (s: Sesion | null) => !esDemo || (!!s && (s.rol !== 'persona' || enListaPrueba(s.email)));
 
 export const opcionesCookie = (segundos: number) => ({
   httpOnly: true, sameSite: 'lax' as const, secure: ORIGEN.startsWith('https'), path: '/', maxAge: segundos,
@@ -87,7 +93,7 @@ export interface EstadoOAuth { estado: string; verificador: string; nonce: strin
 const SCOPES: Record<Proposito, string> = {
   entrar: 'openid email profile',
   alta: 'openid email profile',
-  gmail: 'openid email https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.compose',
+  gmail: 'openid email https://www.googleapis.com/auth/gmail.send',
 };
 
 export const REDIRECT = `${ORIGEN}/api/auth/google/callback`;
