@@ -14,7 +14,15 @@
 - 2026-11-11 · Dominio de producción en Vercel: `agorahispanapp.vercel.app` (visto en el panel; sin despliegue porque el repositorio sigue vacío). El flujo de n8n ya está generado con esa URL.
 - 2026-11-11 · Añadidos: alta en embudo con progreso, `/mi-espacio`, sección 21 Cumplimiento, Mission Control simétrico con embudo de usuarios, difusión de publicaciones (operación 19.06, en borrador), modelo de PEPE configurable (`PEPE_MODELO`).
 
+- 2026-12-07 · **Manda el prompt maestro OS 3.0** (`docs/os3/PROMPT_MAESTRO_OS3.md`). Incremento 1 en la rama `os3-staging`, sin tocar producción.
+- 2026-12-07 · `LivingGoldenOrb` y `HexagonalGravityField` están en `aresiaagency-boop/buroinstant` (@6113509). El repositorio `flydish` solo tiene un README: el fondo de ondas de FlyDish **no se ha encontrado**.
+- 2026-12-07 · `npm run check`: 60 evaluaciones (se añade `orbe`, 15). `npm run e2e`: 34 comprobaciones, incluida la secuencia de la orbe por SSE (recibir → consultar → responder).
+- 2026-12-07 · Producción, sesión de owner: sin errores de consola de la app; Base de datos, Google, Gmail y vidIQ en línea; n8n y redes pendientes.
+- 2026-12-07 · La plantilla de WhatsApp leía la dirección y la clave de Evolution del mensaje entrante. Corregido en `scripts/n8n/construir-pepe.mjs` (`EVOLUTION_URL`, `EVOLUTION_INSTANCIA`, credencial). Sin probar en n8n.
+- 2026-12-07 · «Mission Control» pasa a llamarse **Visión de Control** y muestra cifras medidas de lectura rápida.
+
 ## Intentos fallidos (no repetir)
+- Ejecutar `npm run e2e` después de `scripts/capturas.mjs` sobre la misma instancia: falla porque las capturas ya consumieron los datos de semilla. E2E va siempre con la app recién arrancada.
 - Mapa de conexiones con `viewBox` fijo: etiquetas ilegibles en escritorio y móvil. Sustituido por geometría a tamaño real del contenedor (`plano()`), con dos columnas en estrecho.
 - Firma HMAC verificada en un nodo Code de n8n: exige `crypto`, que n8n bloquea por defecto. Sustituido por credencial Header Auth en el webhook.
 - Brillo exterior en los cristales con `box-shadow` o `filter`: `clip-path` lo recorta. El filo de plasma va como fondo del propio cristal y el brillo, por dentro.
@@ -38,14 +46,8 @@
 Construida la beta completa: consola con 21 secciones, Mission Control en vivo con cristal de diamante y filo de plasma táctil, Estudio Viral F1–F9, PEPE local y flujo de n8n, alta con OAuth y firma, Correo (HERMES), Embajadores, evals y QA visual.
 
 ## Próximos pasos
-1. Owner: dar acceso al repositorio a la app de GitHub de Claude y subir a `main`.
-2. Owner: variables en Vercel (`docs/variables-entorno.md`) y pasos de `docs/acciones-owner.md`.
-3. Importar el flujo en n8n, crear las dos credenciales Header Auth y probar con «estado».
-4. Crear y enlazar en vidIQ las cuentas de Instagram, Facebook y TikTok de Ágora.
-5. Verificar la ficha de la regularización y producir la primera pieza real (oportunidad de 91 puntos) con Higgsfield, previa aprobación de créditos.
-6. Convertir en Routines: resumen de las 07:00 y radar semanal.
-
-## Sesión — 2026-11-11
-- Añadido: alta en embudo con progreso y porcentaje, espacio del usuario (`/mi-espacio`), sección 21 Cumplimiento, Mission Control simétrico con embudo de usuarios y marca Ágora en el núcleo, difusión de cada publicación por correo (borrador, operación 19.06) y modelo de PEPE configurable (`PEPE_MODELO`, por defecto gpt-4.1).
-- Rechazado de nuevo: cuenta VIP de BUROFAST como incentivo y logo central basado en el del partido.
-- Las referencias legales de Cumplimiento están sin revisar por jurista.
+1. Owner: revisar la vista previa de `os3-staging` y autorizar (o no) el paso a producción.
+2. Owner: decidir los seis puntos de compatibilidad de `docs/os3/00-auditoria.md` (sección 12).
+3. Owner: localizar el fondo original de ondas de FlyDish, o confirmar que se queda el campo hexagonal.
+4. Incremento 2: lectura de fuentes oficiales, versión y huella por documento, fichas rehechas contra pp.es, BOE y el resto.
+5. Seguridad pendiente: TLS en la base, rotar la clave de Evolution, MFA, copias de seguridad.

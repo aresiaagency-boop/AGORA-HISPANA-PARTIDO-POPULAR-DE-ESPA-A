@@ -1,9 +1,12 @@
 'use client';
-// Mission Control: todas las conexiones, en vivo. Sondea /api/v1/estado cada 5 s.
+// Visión de Control (antes Mission Control): cifras medidas y conexiones, en vivo. Sondea /api/v1/estado cada 5 s.
 // Nada de lo que se mueve es decorado: cada pulso, onda y contador sale de un dato real.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { Conexion, EstadoVivo } from '@/lib/estado';
+import type { Kpi } from '@/lib/observatorio';
+import { LivingGoldenOrb } from '@/components/LivingGoldenOrb';
+import { orb, type OrbManifestDetail } from '@/lib/orb-events';
 
 const ORDEN = ['n8n', 'vidiq', 'higgsfield', 'instagram', 'facebook', 'tiktok', 'gmail', 'whatsapp', 'google', 'basedatos'];
 const ETIQUETA: Record<string, string> = {
@@ -25,101 +28,66 @@ const DER = ['vidiq', 'higgsfield', 'instagram', 'facebook', 'tiktok'];
 const TALLA = 11;
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-// Diamante del núcleo, visto desde arriba: corona de ocho facetas dobles y tabla central.
-const pt = (r: number, grados: number) => `${(r * Math.cos((grados * Math.PI) / 180)).toFixed(1)},${(r * Math.sin((grados * Math.PI) / 180)).toFixed(1)}`;
-const FACETAS = Array.from({ length: 8 }, (_, k) => {
-  const a = k * 45;
-  return [
-    { pts: `${pt(60, a)} ${pt(60, a + 45)} ${pt(31, a + 22.5)}`, luz: 0.1 + 0.34 * Math.abs(Math.cos(((a - 30) * Math.PI) / 180)) },
-    { pts: `${pt(60, a + 45)} ${pt(31, a + 22.5)} ${pt(31, a + 67.5)}`, luz: 0.06 + 0.3 * Math.abs(Math.sin(((a + 10) * Math.PI) / 180)) },
-  ];
-}).flat();
-const TABLA = Array.from({ length: 8 }, (_, k) => pt(31, k * 45 + 22.5)).join(' ');
-
-interface Plano { w: number; h: number; cx: number; cy: number; nw: number; nh: number; esc: number; columnas: boolean; rx: number; ry: number; nodos: Record<string, { x: number; y: number; camino: string }> }
+interface Plano { w: number; h: number; cx: number; cy: number; nw: number; nh: number; esc: number; orbe: number; columnas: boolean; rx: number; ry: number; nodos: Record<string, { x: number; y: number; camino: string }> }
 
 // El mapa se dibuja a tamaño real del contenedor: los nodos conservan su tamaño
 // táctil en cualquier pantalla. En ancho sobra una elipse; en estrecho, dos columnas.
 // Disposición simétrica: cinco conexiones a cada lado y el núcleo en el eje.
 function plano(w: number, h: number): Plano {
   const nh = w < 480 ? 50 : 54;
-  const nw = Math.min(172, Math.floor((w - 108) / 2));
+  const nw = w < 480 ? Math.floor((w - 108) / 2) : Math.min(164, Math.floor((w - 232) / 2));
   const alto = Math.max(IZQ.length * (nh + 12) + 46, h);
   const cx = w / 2, cy = alto / 2;
-  const esc = Math.max(0.42, Math.min(1.08, (w - 2 * nw - 24) / 200, (alto - 60) / 220));
+  // La orbe ocupa el hueco central: sus órbitas miden 1,74 veces su diámetro.
+  const orbe = Math.round(Math.max(52, Math.min(186, (w - 2 * nw - 28) / 1.9, (alto - 96) / 2.05)));
+  const esc = orbe / 132;
   const paso = (alto - 56 - nh) / (IZQ.length - 1);
   const nodos: Plano['nodos'] = {};
   [IZQ, DER].forEach((col, lado) => col.forEach((canal, fila) => {
     const x = lado ? w - 6 - nw / 2 : 6 + nw / 2, y = 28 + nh / 2 + fila * paso;
     const ex = lado ? x - nw / 2 - 4 : x + nw / 2 + 4;
     const dx = ex - cx, dy = y - cy, len = Math.hypot(dx, dy) || 1;
-    const sx = cx + (dx / len) * 98 * esc, sy = cy + (dy / len) * 98 * esc;
+    const sx = cx + (dx / len) * orbe * 0.8, sy = cy + (dy / len) * orbe * 0.8;
     nodos[canal] = { x: r1(x), y: r1(y), camino: `M${r1(sx)} ${r1(sy)} Q${r1(sx + (ex - sx) * 0.3)} ${r1(y)} ${r1(ex)} ${r1(y)}` };
   }));
-  return { w, h: alto, cx, cy, nw, nh, esc, columnas: true, rx: 0, ry: 0, nodos };
+  return { w, h: alto, cx, cy, nw, nh, esc, orbe, columnas: true, rx: 0, ry: 0, nodos };
 }
 
-function Onda({ nivel, tono }: { nivel: number; tono: string }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const nivelRef = useRef(nivel);
-  nivelRef.current = nivel;
-  useEffect(() => {
-    const lienzo = ref.current;
-    if (!lienzo) return;
-    const ctx = lienzo.getContext('2d');
-    if (!ctx) return;
-    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let cuadro = 0, vivo = true, amp = 4;
-    const pinta = (t: number) => {
-      if (!vivo) return;
-      const dpr = window.devicePixelRatio || 1, w = lienzo.clientWidth, h = lienzo.clientHeight;
-      if (lienzo.width !== w * dpr || lienzo.height !== h * dpr) { lienzo.width = w * dpr; lienzo.height = h * dpr; }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      const objetivo = 7 + Math.min(h * 0.34, nivelRef.current * 4.5);
-      amp += (objetivo - amp) * 0.05;
-      for (let capa = 0; capa < 4; capa++) {
-        ctx.fillStyle = tono;
-        ctx.globalAlpha = 0.9 - capa * 0.2;
-        const fase = (quieto ? 0 : t / (900 + capa * 260)) + capa * 1.3;
-        for (let x = 0; x < w; x += 3) {
-          const k = x / w;
-          const y = h / 2 + Math.sin(k * (7 + capa * 2.2) + fase) * amp * (0.5 + 0.5 * Math.sin(k * Math.PI)) + Math.sin(k * 23 + fase * 1.7) * amp * 0.18;
-          ctx.fillRect(x, y + (capa - 1.5) * 3, 1.4, 1.4);
-        }
-      }
-      ctx.globalAlpha = 1;
-      if (!quieto) cuadro = requestAnimationFrame(pinta);
-    };
-    cuadro = requestAnimationFrame(pinta);
-    return () => { vivo = false; cancelAnimationFrame(cuadro); };
-  }, [tono]);
-  return <canvas ref={ref} className="onda" aria-hidden="true" />;
-}
-
-function Area({ valores, log }: { valores: number[]; log?: boolean }) {
-  const d = useMemo(() => {
-    if (!valores.length) return '';
-    const v = valores.map((x) => (log ? Math.log10(Math.max(1, x)) : x));
-    const max = Math.max(...v, 1);
-    const paso = valores.length > 1 ? 200 / (valores.length - 1) : 200;
-    const pts = v.map((y, i) => [i * paso, 56 - (y / max) * 48] as const);
-    let s = `M0 60 L${pts[0][0]} ${pts[0][1]}`;
-    for (let i = 1; i < pts.length; i++) {
-      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], xm = (x0 + x1) / 2;
-      s += ` C${xm} ${y0} ${xm} ${y1} ${x1} ${y1}`;
-    }
-    return `${s} L200 60 Z`;
-  }, [valores, log]);
+// Anillo de porcentaje. Sin dato medido, el anillo queda vacío y lo dice.
+function Anillo({ k }: { k: Kpi }) {
+  const radio = 26, largo = 2 * Math.PI * radio, v = k.valor;
   return (
-    <svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="relleno" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#4fd8ff" stopOpacity="0.75" /><stop offset="1" stopColor="#4fd8ff" stopOpacity="0.05" />
-        </linearGradient>
-      </defs>
-      {[15, 30, 45].map((y) => <line key={y} x1="0" x2="200" y1={y} y2={y} stroke="rgba(64,180,255,0.16)" strokeWidth="0.5" />)}
-      <path d={d} fill="url(#relleno)" stroke="#9be9ff" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+    <div className="anillo-kpi" title={k.base}>
+      <svg viewBox="0 0 64 64" role="img" aria-label={`${k.nombre}: ${v === null ? 'sin datos' : `${v} ${k.unidad}`}`}>
+        <circle cx="32" cy="32" r={radio} className="pista" />
+        {v !== null && <circle cx="32" cy="32" r={radio} className="valor" strokeDasharray={`${(Math.min(100, v) / 100) * largo} ${largo}`} transform="rotate(-90 32 32)" />}
+        <text x="32" y="37" textAnchor="middle">{v === null ? '—' : Math.round(v)}</text>
+      </svg>
+      <b>{k.sigla}</b><span>{v === null ? 'sin datos' : k.unidad}</span>
+    </div>
+  );
+}
+
+// Barras de eventos por hora (24 h). La última barra es la hora en curso.
+function Barras({ horas }: { horas: number[] }) {
+  const max = Math.max(1, ...horas);
+  return (
+    <svg className="barras" viewBox="0 0 240 64" preserveAspectRatio="none" role="img" aria-label={`Eventos por hora en las últimas 24 horas. Máximo ${max}.`}>
+      {[16, 32, 48].map((y) => <line key={y} x1="0" x2="240" y1={y} y2={y} className="guia" />)}
+      {horas.map((n, i) => <rect key={i} x={i * 10 + 1.5} width="7" y={62 - (n / max) * 56} height={Math.max(1, (n / max) * 56)} className={i === 23 ? 'actual' : n ? '' : 'vacia'} />)}
+    </svg>
+  );
+}
+
+// Línea de las últimas latencias medidas.
+function Chispa({ valores }: { valores: number[] }) {
+  if (valores.length < 2) return <p className="tenue" style={{ margin: 0 }}>{valores.length ? 'Una sola medición.' : 'Sin mediciones todavía.'}</p>;
+  const max = Math.max(1, ...valores), paso = 240 / (valores.length - 1);
+  const pts = valores.map((v, i) => `${(i * paso).toFixed(1)},${(58 - (v / max) * 50).toFixed(1)}`).join(' ');
+  return (
+    <svg className="barras" viewBox="0 0 240 64" preserveAspectRatio="none" role="img" aria-label={`Últimas ${valores.length} latencias. Máxima ${max} ms.`}>
+      {[16, 32, 48].map((y) => <line key={y} x1="0" x2="240" y1={y} y2={y} className="guia" />)}
+      <polyline points={pts} className="linea-chispa" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -146,11 +114,11 @@ function Nucleo({ conexiones, sel, elegir, modo, ahora }: { conexiones: Conexion
     <div ref={caja} className="nucleo-caja" >
       <svg className="nucleo-svg" viewBox={`0 0 ${g.w} ${g.h}`} role="group" aria-label="Mapa de conexiones en tiempo real">
         <defs>
-          <radialGradient id="brillo"><stop offset="0" stopColor="#4fd8ff" stopOpacity="0.5" /><stop offset="0.7" stopColor="#4fd8ff" stopOpacity="0.08" /><stop offset="1" stopColor="#4fd8ff" stopOpacity="0" /></radialGradient>
-          <linearGradient id="plasma" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f2fdff" /><stop offset="0.35" stopColor="#7fe7ff" /><stop offset="0.7" stopColor="#5b6dff" /><stop offset="1" stopColor="#46e6a6" /></linearGradient>
+          <radialGradient id="brillo"><stop offset="0" stopColor="#D4AF37" stopOpacity="0.5" /><stop offset="0.7" stopColor="#D4AF37" stopOpacity="0.08" /><stop offset="1" stopColor="#D4AF37" stopOpacity="0" /></radialGradient>
+          <linearGradient id="plasma" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFF6D6" /><stop offset="0.35" stopColor="#D4AF37" /><stop offset="0.7" stopColor="#0066FF" /><stop offset="1" stopColor="#0066FF" /></linearGradient>
           <filter id="halo" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
         </defs>
-        <g stroke="rgba(64,180,255,0.2)" strokeWidth="0.6" fill="none">
+        <g stroke="rgba(212, 175, 55,0.2)" strokeWidth="0.6" fill="none">
           <line x1={g.cx} y1="6" x2={g.cx} y2={g.h - 6} /><line x1="6" y1={g.cy} x2={g.w - 6} y2={g.cy} />
           {!g.columnas && <><ellipse cx={g.cx} cy={g.cy} rx={g.rx} ry={g.ry} strokeDasharray="2 6" /><ellipse cx={g.cx} cy={g.cy} rx={g.rx * 0.6} ry={g.ry * 0.6} strokeDasharray="1 8" /></>}
         </g>
@@ -166,7 +134,7 @@ function Nucleo({ conexiones, sel, elegir, modo, ahora }: { conexiones: Conexion
             <g key={c.canal}>
               <path className={`enlace ${c.estado}${sel === c.canal ? ' sel' : ''}`} style={{ color: COLOR[c.estado] }} d={n.camino} />
               {sel === c.canal && (
-                <circle r="3.6" fill="#f2fdff" filter="url(#halo)"><animateMotion dur="0.9s" repeatCount="indefinite" path={n.camino} keyPoints="1;0" keyTimes="0;1" calcMode="linear" /></circle>
+                <circle r="3.6" fill="#FFF6D6" filter="url(#halo)"><animateMotion dur="0.9s" repeatCount="indefinite" path={n.camino} keyPoints="1;0" keyTimes="0;1" calcMode="linear" /></circle>
               )}
               {c.estado === 'conectado' && (
                 <g fill="var(--ok)" filter="url(#halo)">
@@ -183,17 +151,6 @@ function Nucleo({ conexiones, sel, elegir, modo, ahora }: { conexiones: Conexion
 
         <g transform={`translate(${g.cx} ${g.cy}) scale(${g.esc.toFixed(3)})`}>
           <circle className="latido" r="96" /><circle className="latido l2" r="96" /><circle className="latido l3" r="96" />
-          <circle r="96" fill="url(#brillo)" />
-          <circle className="anillo a3" r="92" strokeWidth="0.8" />
-          <circle className="anillo a1" r="82" strokeWidth="1" />
-          <circle className="anillo a2" r="72" strokeWidth="1.6" filter="url(#halo)" />
-          <g className="gema" filter="url(#halo)">
-            {FACETAS.map((f, k) => <polygon key={k} points={f.pts} fill={`rgba(127,231,255,${f.luz.toFixed(2)})`} />)}
-          </g>
-          <polygon points={TABLA} fill="rgba(2,16,32,0.78)" stroke="#f2fdff" strokeWidth="0.9" />
-          <g transform="translate(-22 -27) scale(1.85)" fill="none" stroke="#f2fdff" strokeWidth="1.4" strokeLinecap="round" filter="url(#halo)">
-            <path d="M3.5 16a8.5 8.5 0 0 1 17 0" /><path d="M7 16a5 5 0 0 1 10 0" opacity="0.75" /><circle cx="12" cy="16" r="1.5" fill="#7fe7ff" stroke="none" /><path d="M2 20h20" />
-          </g>
         </g>
 
         {lista.map((c) => {
@@ -213,6 +170,9 @@ function Nucleo({ conexiones, sel, elegir, modo, ahora }: { conexiones: Conexion
           );
         })}
       </svg>
+      <div className="nucleo-orbe" style={{ '--t': `${g.orbe}px` } as React.CSSProperties}>
+        <LivingGoldenOrb onActivate={() => document.getElementById('orden')?.focus()} />
+      </div>
     </div>
   );
 }
@@ -231,6 +191,8 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
   const [log, setLog] = useState<{ yo: string; el?: string; via?: string }[]>([]);
   const [texto, setTexto] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  const [aviso, setAviso] = useState('');
+  const [flujoVivo, setFlujoVivo] = useState(false);
 
   useEffect(() => {
     let vivo = true;
@@ -246,7 +208,29 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
     const a = setInterval(sondea, 5000);
     const b = setInterval(() => setAhora(Date.now()), 1000);
     setAhora(Date.now());
-    return () => { vivo = false; clearInterval(a); clearInterval(b); };
+
+    // La orbe sigue al backend: cada evento llega por SSE autenticado y se reproduce en orden.
+    const cola: OrbManifestDetail[] = [];
+    let turno: ReturnType<typeof setTimeout> | null = null;
+    const reproduce = () => {
+      if (turno || !vivo) return;
+      const m = cola.shift();
+      if (!m) { orb.emit('manifest', { action: 'reposo', intensity: 'subtle', status: 'idle', message: '' }); setAviso(''); return; }
+      orb.emit('manifest', m);
+      setAviso(m.message);
+      turno = setTimeout(() => { turno = null; reproduce(); }, cola.length ? 1300 : 3600);
+    };
+    const flujo = new EventSource('/api/v1/eventos');
+    flujo.addEventListener('manifest', (ev) => {
+      try {
+        const d = JSON.parse((ev as MessageEvent<string>).data) as { orb: OrbManifestDetail | null };
+        if (d.orb) { cola.push(d.orb); reproduce(); }
+        sondea();
+      } catch { /* evento ilegible: se ignora */ }
+    });
+    flujo.onopen = () => setFlujoVivo(true);
+    flujo.onerror = () => setFlujoVivo(false);
+    return () => { vivo = false; clearInterval(a); clearInterval(b); if (turno) clearTimeout(turno); flujo.close(); };
   }, []);
 
   const siguiente = e.plazos.find((p) => new Date(p.fecha).getTime() > ahora);
@@ -259,6 +243,8 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
     const mensaje = texto.trim();
     if (!mensaje || ocupado) return;
     setTexto(''); setOcupado(true);
+    // La petición está en vuelo: el backend está procesando. Los pasos siguientes llegan por el flujo de eventos.
+    orb.emit('manifest', { action: 'pepe.procesar', intensity: 'medium', status: 'thinking', message: 'PEPE procesa tu mensaje' });
     setLog((l) => [...l, { yo: mensaje }]);
     try {
       const r = await fetch('/api/v1/pepe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mensaje }) });
@@ -270,32 +256,54 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
   }
 
   const maxEmbudo = Math.max(1, ...e.embudo.map((x) => x.n));
+  const ind = (sigla: string) => e.indicadores.find((x) => x.sigla === sigla);
+  const pctDe = (sigla: string) => ind(sigla)?.valor ?? null;
+  const enLinea = e.conexiones.filter((c) => c.estado === 'conectado' || c.estado === 'sesion_agente').length;
+  const p95 = ind('τ p95')?.valor ?? null;
+  const eventos24 = e.horas.reduce((s, n) => s + n, 0);
+  const totalBandeja = e.bandeja.afiliados + e.bandeja.piezas + e.bandeja.correos;
+  const cifra = (rotulo: string, valor: string | number, barra: number | null, clase = '', pie = '') => (
+    <div className={`kpi ${clase}`}><span>{rotulo}</span><b>{valor}</b>{barra !== null && <i className="barra-kpi"><i style={{ width: `${Math.max(0, Math.min(100, barra))}%` }} /></i>}{pie && <span className="pie">{pie}</span>}</div>
+  );
   return (
     <div className="mc">
-      <section className="a-kpi kpis" aria-label="Indicadores">
-        <div className="kpi"><span>Perfiles</span><b>{k.personas}</b></div>
-        <div className="kpi"><span>Altas 7 días</span><b>{k.altas7d}</b></div>
-        <div className="kpi"><span>Interés afiliación</span><b>{k.firmas}</b></div>
-        <div className="kpi"><span>Mensajes a PEPE</span><b>{k.conversaciones}</b></div>
-        <div className={`kpi${k.pendientes ? ' alerta' : ''}`}><span>Por aprobar</span><b>{k.pendientes}</b></div>
-        <div className="kpi"><span>A producir</span><b>{k.oportunidades}</b></div>
-        <div className="kpi"><span>Publicaciones</span><b>{k.publicaciones}</b></div>
-        <div className="kpi"><span>Correos</span><b>{k.correos}</b></div>
+      <section className="a-kpi kpis" aria-label="Cifras clave">
+        {cifra('Conexiones en línea', `${enLinea}/${e.conexiones.length}`, (enLinea / Math.max(1, e.conexiones.length)) * 100)}
+        {cifra('Afiliados', k.personas, null, '', `+${k.altas7d} en 7 días`)}
+        {cifra('Por decidir', totalBandeja, null, totalBandeja ? 'alerta' : '', totalBandeja ? 'esperan a una persona' : 'bandeja al día')}
+        {cifra('Verificación IVD', pctDe('IVD') === null ? 'sin datos' : `${pctDe('IVD')} %`, pctDe('IVD'))}
+        {cifra('Vigencia VIR', pctDe('VIR') === null ? 'sin datos' : `${pctDe('VIR')} %`, pctDe('VIR'))}
+        {cifra('Fuentes CF', pctDe('CF') === null ? 'sin datos' : `${pctDe('CF')} %`, pctDe('CF'))}
+        {cifra('Latencia p95', p95 === null ? 'sin datos' : `${p95} ms`, null, '', `${e.latencias.length} mediciones`)}
+        {cifra('Eventos 24 h', eventos24, null, '', `${e.pulso.total} en 10 min`)}
       </section>
 
       <div className="a-izq columna">
-        <section className="panel"><div className="panel-cab"><h3>Pulso PEPE</h3><span className="meta">{e.pulso.pepe} ev/10 min</span></div><div className="panel-cuerpo sin"><Onda nivel={e.pulso.pepe} tono="#7fe4ff" /></div></section>
-        <section className="panel"><div className="panel-cab"><h3>Radar vidIQ</h3><span className="meta">multiplicador</span></div>
-          <div className="panel-cuerpo"><div className="mini"><Area valores={e.radar} log /><div className="dato"><b>{e.radar[0] ? `${Math.round(e.radar[0])}×` : '—'}</b><span>máximo</span></div></div></div></section>
-        <section className="panel"><div className="panel-cab"><h3>Embudo de usuarios</h3><span className="meta">{e.bajas} bajas</span></div>
+        <section className="panel"><div className="panel-cab"><h3>Actividad 24 h</h3><span className="meta">{eventos24} eventos</span></div>
+          <div className="panel-cuerpo"><Barras horas={e.horas} /><div className="eje"><span>hace 24 h</span><span>ahora</span></div></div></section>
+        <section className="panel"><div className="panel-cab"><h3>Bandeja de decisiones</h3><span className="meta">{totalBandeja}</span></div>
+          <div className="panel-cuerpo">
+            <div className="tramos" role="img" aria-label={`Afiliados ${e.bandeja.afiliados}, piezas ${e.bandeja.piezas}, correos ${e.bandeja.correos}`}>
+              {totalBandeja === 0 ? <i className="vacio" style={{ flex: 1 }} /> : <>
+                {e.bandeja.afiliados > 0 && <i className="t1" style={{ flex: e.bandeja.afiliados }} />}
+                {e.bandeja.piezas > 0 && <i className="t2" style={{ flex: e.bandeja.piezas }} />}
+                {e.bandeja.correos > 0 && <i className="t3" style={{ flex: e.bandeja.correos }} />}
+              </>}
+            </div>
+            <div className="tres-cifras">
+              <Link href="/consola/afiliados"><b>{e.bandeja.afiliados}</b><span><i className="t1" />Afiliados</span></Link>
+              <Link href="/consola/estudio-viral"><b>{e.bandeja.piezas}</b><span><i className="t2" />Piezas</span></Link>
+              <Link href="/consola/correo"><b>{e.bandeja.correos}</b><span><i className="t3" />Correos</span></Link>
+            </div>
+          </div></section>
+        <section className="panel"><div className="panel-cab"><h3>Embudo de afiliados</h3><span className="meta">{e.bajas} bajas</span></div>
           <div className="panel-cuerpo pila">
             {e.embudo.map((x) => <div key={x.etapa} className="embudo-fila"><span>{x.etapa}</span><b>{x.n}</b><div className="medidor"><i style={{ width: `${(x.n / maxEmbudo) * 100}%` }} /></div></div>)}
-            <Link href="/consola/afiliados">Gestionar afiliados VIP</Link>
           </div></section>
       </div>
 
       <section className="panel a-nucleo">
-        <div className="panel-cab"><h3>Núcleo de conexiones</h3><span className={`meta ${senal ? '' : 'c-caducada'}`}>{senal ? '● EN VIVO' : '● SIN SEÑAL'}</span></div>
+        <div className="panel-cab"><h3>Núcleo de conexiones</h3><span className={`meta ${senal && flujoVivo ? '' : 'c-caducada'}`} aria-live="polite">{aviso || (senal && flujoVivo ? '● EN VIVO · SSE' : senal ? '● RECONECTANDO' : '● SIN SEÑAL')}</span></div>
         <div className="panel-cuerpo sin nucleo-marco"><Nucleo conexiones={e.conexiones} sel={sel} elegir={(c) => setSel(sel === c ? null : c)} modo={e.modo} ahora={e.ahora} /></div>
         {elegido && (
           <div className="detalle-nodo" aria-live="polite">
@@ -312,9 +320,10 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
       </section>
 
       <div className="a-der columna">
-        <section className="panel"><div className="panel-cab"><h3>Pulso Estudio</h3><span className="meta">{e.pulso.estudio} ev/10 min</span></div><div className="panel-cuerpo sin"><Onda nivel={e.pulso.estudio} tono="#46e6a6" /></div></section>
-        <section className="panel"><div className="panel-cab"><h3>Oportunidades</h3><span className="meta">puntuación</span></div>
-          <div className="panel-cuerpo"><div className="mini"><Area valores={e.puntuaciones} /><div className="dato"><b>{e.puntuaciones[0] ?? '—'}</b><span>mejor</span></div></div></div></section>
+        <section className="panel"><div className="panel-cab"><h3>Indicadores</h3><span className="meta"><Link href="/consola/observatorio">Observatorio</Link></span></div>
+          <div className="panel-cuerpo"><div className="anillos">{['CF', 'IVD', 'VIR', 'TSR'].map((s) => ind(s)).filter((x): x is Kpi => !!x).map((x) => <Anillo key={x.sigla} k={x} />)}</div></div></section>
+        <section className="panel"><div className="panel-cab"><h3>Latencia de PEPE</h3><span className="meta">{p95 === null ? 'sin datos' : `p95 ${p95} ms`}</span></div>
+          <div className="panel-cuerpo"><Chispa valores={e.latencias} /></div></section>
         <section className="panel">
           <div className="panel-cab"><h3>Cuenta atrás</h3><span className="meta">{siguiente ? siguiente.nombre : 'Sin plazos'}</span></div>
           <div className="panel-cuerpo">
@@ -346,16 +355,13 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
           </div>
         </section>
         <section className="panel">
-          <div className="panel-cab"><h3>PEPE · Orquestador</h3><span className="meta">{e.pendientes.length} por aprobar</span></div>
+          <div className="panel-cab"><h3>PEPE · Orquestador</h3><span className="meta">{k.conversaciones} mensajes</span></div>
           <div className="panel-cuerpo">
             <div className="pepe-log" aria-live="polite">
-              {e.pendientes.map((p) => (
-                <div key={`${p.tipo}${p.id}`} className="el"><span className="chip c-pendiente">{p.tipo.toUpperCase()} {p.id}</span> {p.titulo} · <Link href={`/consola/${p.tipo === 'pieza' ? 'estudio-viral' : p.tipo === 'afiliado' ? 'afiliados' : 'correo'}`}>Revisar</Link></div>
-              ))}
               {log.map((l, i) => (
                 <div key={i} style={{ display: 'grid', gap: 6 }}><div className="yo">{l.yo}</div>{l.el && <div className="el">{l.el}{l.via && <small>{l.via}</small>}</div>}</div>
               ))}
-              {!e.pendientes.length && !log.length && <span className="tenue">Pregunta a PEPE: «estado», «qué espera aprobación», «ranking».</span>}
+              {!log.length && <span className="tenue">Pregunta a PEPE: «estado», «qué espera aprobación», «ranking». También puedes pulsar la orbe.</span>}
             </div>
           </div>
           <form className="pepe-barra" onSubmit={preguntar}>

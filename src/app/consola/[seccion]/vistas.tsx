@@ -12,6 +12,8 @@ import Accion from '@/components/Accion';
 import ChatPepe from '@/components/ChatPepe';
 import FormVoto from '@/components/FormVoto';
 import FichaAfiliado from '@/components/FichaAfiliado';
+import { AGENTES } from '@/lib/agentes';
+import { kpis } from '@/lib/observatorio';
 
 const fecha = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' });
 const ETQ: Record<string, string> = { conectado: 'EN LÍNEA', sesion_agente: 'SESIÓN DE AGENTE', pendiente: 'PENDIENTE', apagado: 'APAGADO', caducada: 'CADUCADA' };
@@ -79,6 +81,51 @@ async function Comunidad() {
         </Panel>
       </div>
     </>
+  );
+}
+
+async function Observatorio() {
+  const [ind, fuentes, eventos] = await Promise.all([kpis(), q('SELECT * FROM public_sources ORDER BY (tipo = \'principal\') DESC, nombre'), q('SELECT id, event_type, source, ts, correlation_id FROM event_log ORDER BY id DESC LIMIT 12')]);
+  return (
+    <>
+      <Panel titulo="Indicadores" meta="solo datos medidos">
+        <div className="kpis" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+          {ind.map((k) => <div key={k.sigla} className="kpi" title={k.base}><span>{k.sigla} · {k.nombre}</span><b>{k.valor === null ? 'sin datos' : `${k.valor} ${k.unidad}`}</b><span style={{ textTransform: 'none', letterSpacing: 0, whiteSpace: 'normal' }}>{k.base}</span></div>)}
+        </div>
+      </Panel>
+      <Panel titulo="Fuentes registradas" meta={`${fuentes.length} · ninguna página externa se trata como instrucción`} sin>
+        <table className="tabla"><thead><tr><th>Fuente</th><th>Papel</th><th>Materia</th><th>Revisión</th><th>Última verificación</th><th>Estado</th></tr></thead>
+          <tbody>{fuentes.map((f) => <tr key={f.id}><td><a href={f.url} target="_blank" rel="noreferrer">{f.nombre}</a></td><td>{f.tipo === 'principal' ? 'Documental principal' : 'Contraste institucional'}</td><td className="tenue">{f.materia}</td><td className="mono">cada {f.intervalo_dias} días</td>
+            <td className="mono">{f.ultima_verificacion ? fecha.format(new Date(f.ultima_verificacion)) : 'nunca'}</td><td><span className={`chip ${f.ultima_verificacion ? 'c-conectado' : 'c-pendiente'}`}>{f.ultima_verificacion ? 'Verificada' : 'Registrada'}</span></td></tr>)}</tbody></table>
+      </Panel>
+      <Panel titulo="Registro de eventos" meta="contrato v1.0 · últimos 12" sin>
+        <table className="tabla"><thead><tr><th className="num">N</th><th>Tipo</th><th>Origen</th><th>Correlación</th><th className="num">Hora</th></tr></thead>
+          <tbody>{eventos.map((e) => <tr key={e.id}><td className="num">{e.id}</td><td className="mono">{e.event_type}</td><td>{e.source}</td><td className="mono tenue">{String(e.correlation_id).slice(0, 8)}</td><td className="num">{fecha.format(new Date(e.ts))}</td></tr>)}</tbody></table>
+      </Panel>
+      <Panel titulo="Pendiente en este módulo"><p className="nota aviso">La lectura automática de las fuentes (AG-02), el versionado con huella documental (AG-03) y el contraste entre fuentes (AG-04) no están construidos. Por eso CF marca 0 % y dos indicadores no tienen datos.</p></Panel>
+    </>
+  );
+}
+
+async function Workstations() {
+  const ej = await q<{ agent_id: string; n: number }>('SELECT agent_id, count(*)::int AS n FROM agent_executions GROUP BY agent_id');
+  const n = (id: string) => ej.find((x) => x.agent_id === id)?.n ?? 0;
+  const CH: Record<string, [string, string]> = { operativo: ['Operativo', 'c-conectado'], parcial: ['Parcial', 'c-pendiente'], definido: ['Definido, sin construir', 'c-apagado'] };
+  return (
+    <Panel titulo="Agentes" meta={`${AGENTES.filter((x) => x.estado === 'operativo').length} operativos · ${AGENTES.filter((x) => x.estado === 'parcial').length} parciales · ${AGENTES.filter((x) => x.estado === 'definido').length} definidos`}>
+      <div className="dos">{AGENTES.map((x) => (
+        <div key={x.id} className="tarjeta">
+          <div className="linea" style={{ justifyContent: 'space-between' }}><span className="chip c-sesion_agente">{x.id} · v{x.version}</span><span className={`chip ${CH[x.estado][1]}`}>{CH[x.estado][0]}</span></div>
+          <h2>{x.nombre}</h2><p>{x.funcion}</p>
+          <p className="nota"><b>Hoy:</b> {x.hoy}</p>
+          <p className="tenue"><b>Herramientas:</b> {x.herramientas.join(', ')} · <b>Modelo previsto:</b> {x.modelo}</p>
+          <p className="tenue"><b>Límites:</b> {x.limites} · <b>Ejecuciones registradas:</b> {n(x.id)}</p>
+          <p className="tenue"><b>Contrato:</b> <span className="mono">{x.entrada} → {x.salida}</span></p>
+          <p className="tenue"><b>Escalado humano:</b> {x.escalado}</p>
+          <details><summary className="tenue" style={{ cursor: 'pointer', padding: '6px 0' }}>Prompt de sistema</summary><pre className="json">{x.prompt}</pre></details>
+        </div>
+      ))}</div>
+    </Panel>
   );
 }
 
@@ -264,7 +311,7 @@ const PREVISTO: Record<string, string> = {
 export const VISTAS: Record<string, (p: { s: Seccion }) => Promise<React.ReactNode> | React.ReactNode> = {
   programa: () => <Programa />, 'mi-camino': () => <MiCamino />, comunidad: () => <Comunidad />, correo: () => <Correo />, pepe: () => <Pepe />,
   embajadores: () => <Embajadores />, configuracion: () => <Configuracion />, agenda: () => <Agenda />, mediateca: () => <Mediateca />,
-  voz: () => <Propuestas estado="recibida" titulo="Propuestas de la comunidad" />, atencion: () => <Propuestas estado="escalada" titulo="Escaladas a una persona" />, analitica: () => <Analitica />, cumplimiento: () => <Cumplimiento />, afiliados: () => <Afiliados />,
+  voz: () => <Propuestas estado="recibida" titulo="Propuestas de la comunidad" />, atencion: () => <Propuestas estado="escalada" titulo="Escaladas a una persona" />, analitica: () => <Analitica />, cumplimiento: () => <Cumplimiento />, afiliados: () => <Afiliados />, observatorio: () => <Observatorio />, workstations: () => <Workstations />,
 };
 
 export function Prevista({ s }: { s: Seccion }) {

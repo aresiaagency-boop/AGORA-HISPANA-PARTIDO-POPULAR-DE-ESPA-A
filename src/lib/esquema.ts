@@ -211,4 +211,57 @@ ALTER TABLE personas ADD COLUMN telefono text;
 UPDATE personas SET estado = 'aprobado', aprobado_por = 'semilla', aprobado_en = now() WHERE email IN ('demo1@agora.invalid','demo2@agora.invalid','demo3@agora.invalid');
 `,
   },
+  {
+    // OS 3.0 · incremento 1: registro de eventos, ejecuciones de agentes y fuentes públicas. Solo añade tablas.
+    id: '003_os3_eventos_agentes_fuentes',
+    sql: `
+CREATE TABLE event_log (
+  id serial PRIMARY KEY,
+  event_id uuid NOT NULL DEFAULT gen_random_uuid(),
+  event_type text NOT NULL,
+  schema_version text NOT NULL DEFAULT '1.0',
+  correlation_id uuid NOT NULL,
+  source text NOT NULL,
+  ts timestamptz NOT NULL DEFAULT now(),
+  authorized_scope text NOT NULL DEFAULT 'equipo',
+  payload jsonb NOT NULL DEFAULT '{}',
+  processing_status text NOT NULL DEFAULT 'procesado'
+);
+CREATE INDEX event_log_ts ON event_log (ts);
+CREATE TABLE agent_executions (
+  id serial PRIMARY KEY,
+  agent_id text NOT NULL,
+  correlation_id uuid NOT NULL,
+  canal text NOT NULL,
+  modo text NOT NULL,
+  estado text NOT NULL,
+  ms integer NOT NULL,
+  modelo text,
+  coste_microeur integer,
+  creada timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public_sources (
+  id text PRIMARY KEY,
+  nombre text NOT NULL,
+  url text NOT NULL,
+  tipo text NOT NULL,
+  materia text NOT NULL,
+  intervalo_dias integer NOT NULL DEFAULT 7,
+  ultima_verificacion timestamptz,
+  estado text NOT NULL DEFAULT 'registrada',
+  documentos integer NOT NULL DEFAULT 0
+);
+INSERT INTO public_sources (id, nombre, url, tipo, materia) VALUES
+  ('pp', 'Partido Popular', 'https://www.pp.es/', 'principal', 'Programas, propuestas y comunicados'),
+  ('boe', 'Boletín Oficial del Estado', 'https://www.boe.es/', 'contraste', 'Normativa vigente'),
+  ('congreso', 'Congreso de los Diputados', 'https://www.congreso.es/', 'contraste', 'Actividad parlamentaria'),
+  ('senado', 'Senado', 'https://www.senado.es/', 'contraste', 'Actividad parlamentaria'),
+  ('ine', 'Instituto Nacional de Estadística', 'https://www.ine.es/', 'contraste', 'Censo y calendario electoral'),
+  ('inclusion', 'Ministerio de Inclusión, Seguridad Social y Migraciones', 'https://www.inclusion.gob.es/', 'contraste', 'Residencia y extranjería'),
+  ('sepe', 'Servicio Público de Empleo Estatal', 'https://www.sepe.es/', 'contraste', 'Empleo'),
+  ('seg-social', 'Seguridad Social', 'https://www.seg-social.es/', 'contraste', 'Autónomos y cotización'),
+  ('mivau', 'Ministerio de Vivienda y Agenda Urbana', 'https://www.mivau.gob.es/', 'contraste', 'Vivienda'),
+  ('interior', 'Ministerio del Interior', 'https://www.interior.gob.es/', 'contraste', 'Seguridad y nacionalidad');
+`,
+  },
 ];

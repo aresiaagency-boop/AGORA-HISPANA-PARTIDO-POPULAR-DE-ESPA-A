@@ -21,7 +21,9 @@ const op = (codigo: string, nombre: string, hace: string, payload: Record<string
   ({ codigo, nombre, hace, payload, control });
 
 export const SECCIONES: Seccion[] = [
-  { codigo: '00', slug: '', nombre: 'Mission Control', sub: 'Estado en tiempo real', agente: 'PEPE', alcance: 'Completa', ops: [] },
+  { codigo: '00', slug: '', nombre: 'Visión de Control', sub: 'Estado en tiempo real', agente: 'PEPE', alcance: 'Completa', ops: [] },
+  { codigo: '23', slug: 'observatorio', nombre: 'Observatorio', sub: 'Fuentes, verificación e indicadores', agente: 'AG-02 · AG-04 · AG-10', alcance: 'Básica', ops: [] },
+  { codigo: '24', slug: 'workstations', nombre: 'Workstations', sub: 'Los agentes del sistema y su estado real', agente: 'AG-10', alcance: 'Completa', ops: [] },
   {
     codigo: '22', slug: 'afiliados', nombre: 'Afiliados VIP', sub: 'Aprobación y gestión de cada perfil', agente: 'Dirección', alcance: 'Completa',
     ops: [

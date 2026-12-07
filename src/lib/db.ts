@@ -15,10 +15,13 @@ const g = globalThis as unknown as { __agora?: Promise<Motor> };
 
 async function crear(): Promise<Motor> {
   let m: Motor;
-  if (process.env.DATABASE_URL) {
+  // Los despliegues de vista previa (staging) nunca tocan la base de producción:
+  // usan DATABASE_URL_STAGING o, si no existe, la base en memoria.
+  const cadena = process.env.VERCEL_ENV === 'preview' ? process.env.DATABASE_URL_STAGING : process.env.DATABASE_URL;
+  if (cadena) {
     const { Pool } = await import('pg');
     const pool = new Pool({
-      connectionString: process.env.DATABASE_URL,
+      connectionString: cadena,
       max: 3,
       ssl: process.env.DATABASE_SSL === 'off' ? undefined : { rejectUnauthorized: false },
     });
@@ -63,8 +66,18 @@ export async function uno<T = Fila>(texto: string, params: unknown[] = []): Prom
   return (await q<T>(texto, params))[0];
 }
 
-export async function auditar(actor: string, accion: string, objeto: string, detalle: unknown = {}): Promise<void> {
+// Contrato mínimo de eventos (prompt maestro OS 3.0, sección XVII): event_id, event_type,
+// schema_version, correlation_id, source, timestamp, authorized_scope, payload, processing_status.
+export const nuevaCorrelacion = (): string => globalThis.crypto.randomUUID();
+
+export async function emitir(eventType: string, source: string, payload: unknown = {}, correlacion: string = nuevaCorrelacion()): Promise<void> {
+  await q('INSERT INTO event_log (event_type, correlation_id, source, payload) VALUES ($1,$2,$3,$4::jsonb)', [eventType, correlacion, source, JSON.stringify(payload)]);
+}
+
+// Toda operación que cambia algo queda en la auditoría y en el registro de eventos.
+export async function auditar(actor: string, accion: string, objeto: string, detalle: unknown = {}, correlacion?: string): Promise<void> {
   await q('INSERT INTO registro_auditoria (actor, accion, objeto, detalle) VALUES ($1,$2,$3,$4::jsonb)', [
     actor, accion, objeto, JSON.stringify(detalle),
   ]);
+  await emitir(`${objeto}.${accion}`, actor === 'pepe' || actor === 'sistema' ? actor : 'equipo', detalle, correlacion);
 }

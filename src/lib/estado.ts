@@ -1,8 +1,9 @@
-// Estado vivo de la plataforma: lo que pinta Mission Control cada pocos segundos.
+// Estado vivo de la plataforma: lo que pinta Visión de Control cada pocos segundos.
 import { q, uno, motor } from './db';
 import { MODO } from './modo';
 import { googleListo, authLista, cifradoListo } from './auth';
 import { PLAZOS, ELECCIONES } from './voto';
+import { kpis, type Kpi } from './observatorio';
 
 export type EstadoCanal = 'conectado' | 'sesion_agente' | 'pendiente' | 'apagado' | 'caducada' | 'sin_respuesta';
 
@@ -22,6 +23,10 @@ export interface EstadoVivo {
   puntuaciones: number[];
   plazos: { nombre: string; fecha: string }[];
   embudo: { etapa: string; n: number }[];
+  indicadores: Kpi[];
+  horas: number[];
+  latencias: number[];
+  bandeja: { afiliados: number; piezas: number; correos: number };
   bajas: number;
 }
 
@@ -37,6 +42,22 @@ async function n8nVivo(): Promise<boolean | null> {
 }
 
 const n = async (sql: string) => (await uno<{ n: number }>(sql))?.n ?? 0;
+
+// Los indicadores documentales cambian despacio: se recalculan como mucho cada 15 s.
+let cacheKpis: { t: number; v: Kpi[] } | null = null;
+async function indicadores(): Promise<Kpi[]> {
+  if (!cacheKpis || Date.now() - cacheKpis.t > 15_000) cacheKpis = { t: Date.now(), v: await kpis() };
+  return cacheKpis.v;
+}
+
+// Eventos por hora de las últimas 24 horas, de la más antigua a la actual.
+async function porHora(): Promise<number[]> {
+  const filas = await q<{ h: Date; n: number }>(`SELECT date_trunc('hour', ts) AS h, count(*)::int AS n FROM event_log WHERE ts > now() - interval '24 hours' GROUP BY 1`);
+  const ahora = Math.floor(Date.now() / 3_600_000);
+  const cubos = new Array<number>(24).fill(0);
+  for (const f of filas) { const i = 23 - (ahora - Math.floor(new Date(f.h).getTime() / 3_600_000)); if (i >= 0 && i < 24) cubos[i] = f.n; }
+  return cubos;
+}
 
 export async function estadoVivo(): Promise<EstadoVivo> {
   const base = await motor();
@@ -98,6 +119,10 @@ export async function estadoVivo(): Promise<EstadoVivo> {
       { etapa: 'Llegaron por invitación', n: await n('SELECT count(*)::int AS n FROM personas WHERE baja IS NULL AND invitado_por IS NOT NULL') },
     ],
     bajas: await n('SELECT count(*)::int AS n FROM personas WHERE baja IS NOT NULL'),
+    indicadores: await indicadores(),
+    horas: await porHora(),
+    latencias: (await q<{ ms: number }>('SELECT ms FROM agent_executions ORDER BY id DESC LIMIT 24')).map((x) => x.ms).reverse(),
+    bandeja: { afiliados: nuevos.length, piezas: piezas.length, correos: correos.length },
     plazos: [
       { nombre: 'Elecciones generales', fecha: `${ELECCIONES.generales}T09:00:00+01:00` },
       { nombre: 'Abre el censo de extranjeros', fecha: `${PLAZOS.acuerdoDesde}T00:00:00+01:00` },

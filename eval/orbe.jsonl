@@ -1,0 +1,15 @@
+{"evento":"pepe.recibir","payload":{},"espera":"receiving"}
+{"evento":"pepe.consultar","payload":{"herramienta":"buscar_programa"},"espera":"consulting_official_source"}
+{"evento":"pepe.responder","payload":{"herramienta":"buscar_programa"},"espera":"manifesting"}
+{"evento":"pepe.responder","payload":{"herramienta":"escalar_humano"},"espera":"blocked"}
+{"evento":"estudio-viral.ranking","payload":{},"espera":"thinking"}
+{"evento":"estudio-viral.generar","payload":{"pieza":1,"estado":"pendiente_aprobacion"},"espera":"blocked"}
+{"evento":"estudio-viral.generar","payload":{"pieza":1,"estado":"bloqueada"},"espera":"warning"}
+{"evento":"estudio-viral.aprobar","payload":{"pieza":1},"espera":"success"}
+{"evento":"estudio-viral.programar","payload":{"pieza":1},"espera":"validating"}
+{"evento":"gmail.enviar","payload":{"correo":1,"fallidos":2},"espera":"warning"}
+{"evento":"gmail.enviar","payload":{"correo":1,"fallidos":0},"espera":"manifesting"}
+{"evento":"comunidad.alta","payload":{},"espera":"receiving"}
+{"evento":"acceso.entrar","payload":{},"espera":null}
+{"evento":"demo.semilla","payload":{},"espera":null}
+{"evento":"cualquier.cosa","payload":{},"espera":null}

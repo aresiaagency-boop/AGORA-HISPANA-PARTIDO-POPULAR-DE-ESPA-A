@@ -40,6 +40,15 @@ for (const t of Object.keys(TAMANOS)) {
   await foto(p, `mission-control-${t}`);
   if (t !== 'escritorio') { await p.locator('.lienzo').evaluate((el) => el.scrollTo(0, el.scrollHeight)); await foto(p, `mission-control-${t}-final`); await p.locator('.lienzo').evaluate((el) => el.scrollTo(0, 0)); }
   if (t === 'escritorio' || t === 'tablet-horizontal') {
+    if (t === 'escritorio') {
+      // La orbe reacciona a una operación real: un mensaje a PEPE recorre recibir → consultar → responder.
+      await p.fill('#orden', '¿Qué pasa con la homologación de mi título?');
+      await p.press('#orden', 'Enter');
+      await p.waitForTimeout(2600);
+      await p.screenshot({ path: `${DIR}/mission-control-orbe-en-vivo.png` });
+      console.log('captura', 'mission-control-orbe-en-vivo', await p.locator('.orb-stage').getAttribute('data-state'));
+      await p.waitForTimeout(6000);
+    }
     // Toque sostenido sobre un nodo y sobre un cristal: el filo de plasma tiene que encenderse.
     await p.locator('.nodo').nth(1).click();
     const k = await p.locator('.kpi').nth(4).boundingBox();
@@ -49,7 +58,7 @@ for (const t of Object.keys(TAMANOS)) {
     await p.screenshot({ path: `${DIR}/mission-control-${t}-toque.png` });
     await p.mouse.up();
     console.log('captura', `mission-control-${t}-toque`);
-    for (const s of ['estudio-viral', 'correo', 'comunidad', 'pepe', 'configuracion', 'programa', 'mi-camino', 'embajadores', 'territorio', 'cumplimiento']) {
+    for (const s of ['estudio-viral', 'correo', 'comunidad', 'pepe', 'configuracion', 'programa', 'mi-camino', 'embajadores', 'territorio', 'cumplimiento', 'observatorio', 'workstations']) {
       if (t !== 'escritorio' && s !== 'estudio-viral') continue;
       await p.goto(`${BASE}/consola/${s}`);
       await p.setViewportSize({ width: TAMANOS[t].viewport.width, height: Math.min(6000, await p.locator('.lienzo').evaluate((el) => el.scrollHeight + 120)) });

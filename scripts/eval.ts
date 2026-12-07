@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { puedoVotar } from '../src/lib/voto';
 import { decidir, evaluarHook, generarGuion, puntuar, revisarLimites, type PatronId } from '../src/lib/estudio';
 import { FICHAS, OPORTUNIDADES } from '../src/lib/semilla';
+import { manifiesto } from '../src/lib/orb-events';
 
 const lee = <T>(f: string): T[] => readFileSync(new URL(`../eval/${f}.jsonl`, import.meta.url), 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l) as T);
 let fallos = 0;
@@ -73,6 +74,12 @@ const informe = (nombre: string, total: number, malos: string[]) => {
     if (/logotipo del|voz de |rostro de /i.test(g.prompt_higgsfield)) malos.push(`${o.patron}: el encargo pide marca o persona real`);
   }
   informe('guiones', candidatas.length, malos);
+}
+
+// 6 · Orbe: cada evento del backend se traduce al estado esperado, y lo que no es una operación no la mueve.
+{
+  const casos = lee<{ evento: string; payload: Record<string, unknown>; espera: string | null }>('orbe');
+  informe('orbe', casos.length, casos.filter((c) => (manifiesto(c.evento, c.payload)?.status ?? null) !== c.espera).map((c) => `${c.evento}: esperado ${c.espera}, obtenido ${manifiesto(c.evento, c.payload)?.status ?? null}`));
 }
 
 if (fallos) { console.error(`\n${fallos} evaluaciones fallan.`); process.exit(1); }
