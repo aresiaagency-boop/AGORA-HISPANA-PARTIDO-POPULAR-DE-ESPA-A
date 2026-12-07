@@ -38,7 +38,7 @@ async function local(mensaje: string, equipo: boolean, actor: string): Promise<{
   }
   if (equipo && /\b(radar|oportunidad|ranking|guion|lote|viral)/.test(m)) {
     const o = await q('SELECT titulo, puntuacion, estado FROM oportunidades ORDER BY puntuacion DESC LIMIT 4');
-    return { texto: `Ranking del Estudio Viral:\n${o.map((x) => `· ${x.puntuacion} · ${x.estado} · ${x.titulo}`).join('\n')}\nPara generar un guion, abre Estudio Viral y pulsa «Generar guion» en una oportunidad de 70 o más.`, herramienta: 'ranking_oportunidades' };
+    return { texto: `Ranking del Estudio editorial:\n${o.map((x) => `· ${x.puntuacion} · ${x.estado} · ${x.titulo}`).join('\n')}\nPara generar un guion, abre Estudio Viral y pulsa «Generar guion» en una oportunidad de 70 o más.`, herramienta: 'ranking_oportunidades' };
   }
   if (equipo && /\b(estado|resumen|conexion)/.test(m)) {
     const c = await q('SELECT nombre, estado FROM conexiones ORDER BY canal');

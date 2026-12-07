@@ -28,6 +28,11 @@ export interface EstadoVivo {
   latencias: number[];
   bandeja: { afiliados: number; piezas: number; correos: number };
   bajas: number;
+  novedades: {
+    items: { id: number; fuente: string; tipo: string; titulo: string; url: string; tema: string | null; detectado: string }[];
+    h24: number; oficiales: number; medios: number;
+    ultima: string | null; ok: boolean | null; detalle: string | null;
+  };
 }
 
 let n8nCache: { t: number; ok: boolean } | null = null;
@@ -42,6 +47,20 @@ async function n8nVivo(): Promise<boolean | null> {
 }
 
 const n = async (sql: string) => (await uno<{ n: number }>(sql))?.n ?? 0;
+
+async function novedades(): Promise<EstadoVivo['novedades']> {
+  const items = await q<{ id: number; fuente: string; tipo: string; titulo: string; url: string; tema: string | null; detectado: string }>(
+    `(SELECT id, fuente, tipo, titulo, url, tema, detectado FROM novedades WHERE tipo = 'oficial' ORDER BY id DESC LIMIT 6)
+     UNION ALL (SELECT id, fuente, tipo, titulo, url, tema, detectado FROM novedades WHERE tipo = 'medios' ORDER BY id DESC LIMIT 6)`);
+  const ultima = await uno<{ creada: string; ok: boolean; detalle: string }>(`SELECT creada, ok, detalle FROM lecturas_fuente WHERE fuente = 'pp' ORDER BY id DESC LIMIT 1`);
+  return {
+    items: items.map((x) => ({ ...x, detectado: new Date(x.detectado).toISOString() })),
+    h24: await n(`SELECT count(*)::int AS n FROM novedades WHERE detectado > now() - interval '24 hours'`),
+    oficiales: await n(`SELECT count(*)::int AS n FROM novedades WHERE tipo = 'oficial'`),
+    medios: await n(`SELECT count(*)::int AS n FROM novedades WHERE tipo = 'medios'`),
+    ultima: ultima ? new Date(ultima.creada).toISOString() : null, ok: ultima?.ok ?? null, detalle: ultima?.detalle ?? null,
+  };
+}
 
 // Los indicadores documentales cambian despacio: se recalculan como mucho cada 15 s.
 let cacheKpis: { t: number; v: Kpi[] } | null = null;
@@ -115,10 +134,10 @@ export async function estadoVivo(): Promise<EstadoVivo> {
       { etapa: 'Aprobados por Dirección', n: await n(`SELECT count(*)::int AS n FROM personas WHERE baja IS NULL AND estado = 'aprobado'`) },
       { etapa: 'Aceptan comunicaciones', n: await n(`SELECT count(*)::int AS n FROM personas p WHERE p.baja IS NULL AND (SELECT c.otorgado FROM consentimientos c WHERE c.persona_id = p.id AND c.finalidad = 'comunicaciones_politicas' ORDER BY c.id DESC LIMIT 1)`) },
       { etapa: 'Voluntariado', n: await n(`SELECT count(*)::int AS n FROM personas p WHERE p.baja IS NULL AND (SELECT c.otorgado FROM consentimientos c WHERE c.persona_id = p.id AND c.finalidad = 'voluntariado' ORDER BY c.id DESC LIMIT 1)`) },
-      { etapa: 'Interés en afiliarse', n: await n('SELECT count(*)::int AS n FROM personas WHERE baja IS NULL AND interes_afiliacion') },
       { etapa: 'Llegaron por invitación', n: await n('SELECT count(*)::int AS n FROM personas WHERE baja IS NULL AND invitado_por IS NOT NULL') },
     ],
     bajas: await n('SELECT count(*)::int AS n FROM personas WHERE baja IS NOT NULL'),
+    novedades: await novedades(),
     indicadores: await indicadores(),
     horas: await porHora(),
     latencias: (await q<{ ms: number }>('SELECT ms FROM agent_executions ORDER BY id DESC LIMIT 24')).map((x) => x.ms).reverse(),

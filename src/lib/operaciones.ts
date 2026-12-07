@@ -5,6 +5,7 @@ import { esDemo } from './modo';
 import { puedoVotar, FUENTE_VOTO, PLAZOS } from './voto';
 import { decidir, demandaDeSenales, evaluarHook, generarGuion, puntuar, revisarLimites, type PatronId } from './estudio';
 import { enviarGmail, listaPrueba } from './correo';
+import { observar } from './observador';
 
 export interface Ctx { actor: string; rol: string }
 type Manejador = (p: any, ctx: Ctx) => Promise<unknown>;
@@ -267,4 +268,6 @@ export const MANEJADORES: Record<string, Manejador> = {
     embajadores: await q(`SELECT p.nombre, p.codigo_invitacion, (SELECT count(*)::int FROM personas i WHERE i.invitado_por = p.id) AS altas FROM personas p WHERE p.baja IS NULL ORDER BY altas DESC, p.creada`),
     nota: 'Reconocimiento sin valor económico. Nada se da a cambio de afiliación ni de voto.',
   }),
+
+  '23.01': async (_p, ctx) => observar(ctx.actor, true),
 };

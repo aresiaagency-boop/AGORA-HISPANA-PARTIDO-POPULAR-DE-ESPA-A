@@ -51,3 +51,26 @@ Construida la beta completa: consola con 21 secciones, Mission Control en vivo c
 3. Owner: localizar el fondo original de ondas de FlyDish, o confirmar que se queda el campo hexagonal.
 4. Incremento 2: lectura de fuentes oficiales, versión y huella por documento, fichas rehechas contra pp.es, BOE y el resto.
 5. Seguridad pendiente: TLS en la base, rotar la clave de Evolution, MFA, copias de seguridad.
+
+## Sesión del 7 de diciembre de 2026 (tarde) · OS 3.0, incremento 2
+
+### Hechos verificados
+- Elecciones generales el 29-N-2026; el PP publicó el programa «Reconstrucción Nacional» en programaelectoralpp.com. pp.es ya no tiene propuestas por temas.
+- Afiliación oficial: https://afiliado.pp.es/afiliate.
+- «Gmail respondió 403» era la API de Gmail sin habilitar en Google Cloud. Habilitada. Gmail está conectado con la cuenta del owner.
+- La app de OAuth está en «Prueba» con un solo usuario de prueba. Google no deja publicarla sin URL de privacidad.
+- pp.es es Drupal 11, sin RSS. Los titulares van en `<h4><a href="https://www.pp.es/actualidad/articulos/…">`.
+- Una migración que inserta fichas hacía que la semilla se saltara entera: la guarda de la semilla ahora ignora `prog26-%`.
+- La consola se desplaza dentro de un contenedor: una captura «fullPage» no baja. Hay que desplazar el contenedor.
+- 68 evaluaciones (voto, hooks, límites, ranking, guiones, orbe, observador, programa y menú) y 43 comprobaciones e2e.
+
+### Intentos fallidos
+- WebFetch a `programaelectoralpp.com/dinamico/`: sin robots.txt legible. Se usó el PDF.
+- El Chrome de la sesión se desconectó a mitad; se siguió en el otro Chrome del owner (mismas cuentas).
+
+### Próximos pasos
+1. Publicar la app de OAuth cuando `/privacidad` esté en producción; volver a autorizar Gmail después.
+2. Reimportar en n8n el flujo corregido antes de conectar WhatsApp (el borrador importado el 11-N lee URL y clave del mensaje).
+3. Revisión humana de las 46 medidas y de las fichas antiguas de la semilla.
+4. Observador: redes sociales, las otras nueve fuentes, versión y huella por documento.
+5. Estudio editorial: revisar la rúbrica de «enganche» frente a OS 3.0.

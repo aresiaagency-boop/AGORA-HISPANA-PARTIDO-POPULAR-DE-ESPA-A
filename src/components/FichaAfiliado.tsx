@@ -31,7 +31,7 @@ export default function FichaAfiliado({ p }: { p: P }) {
         <span className={`chip ${cls}`}>{txt}</span>
       </div>
       <span className="tenue"><span className="mono">{p.email}</span> · {p.municipio ?? 'sin municipio'} · {p.pais_origen ?? 'sin origen'} · {p.telefono ?? 'sin teléfono'}</span>
-      <span className="tenue">Alta: {p.alta} · Consiente: {p.finalidades ?? 'nada'} · Interés en afiliarse: {p.interes ? `sí (${p.firmas} firma)` : 'no'} · Invitados: {p.invitados}{p.aprobado_por ? ` · Decidido por ${p.aprobado_por}` : ''}</span>
+      <span className="tenue">Alta: {p.alta} · Consiente: {p.finalidades ?? 'nada'} · Invitados: {p.invitados}{p.aprobado_por ? ` · Decidido por ${p.aprobado_por}` : ''}</span>
       {edita && (
         <div className="dos">
           <label>Nombre<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} /></label>

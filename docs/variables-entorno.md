@@ -21,3 +21,11 @@ Se definen en Vercel (Settings → Environment Variables). Los valores los pega 
 | `MARCA_PARTIDO_LOGO` · `MARCA_PARTIDO_ICONO` | solo oficial | Rutas dentro de `/marca-partido/`. Ver `public/marca-partido/LEEME.md`. |
 
 URI de redirección de OAuth: `<APP_ORIGEN>/api/auth/google/callback`.
+
+## Añadidas en el incremento 2 de OS 3.0
+
+| Variable | Para qué | Secreto |
+| --- | --- | --- |
+| `ALTA_LISTA_PRUEBA` | Correos invitados a probar el alta en demo, separados por comas. Tope de 25. | No |
+| `CRON_SECRET` | Opcional. Si existe, Vercel lo envía con el cron y `/api/v1/observador` devuelve el detalle de cada lectura. | Sí |
+| `VERCEL_BRANCH_URL` | La pone Vercel. En vista previa fija el origen de la rama para el acceso con Google. | No |

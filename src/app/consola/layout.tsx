@@ -1,7 +1,7 @@
 import { exigirEquipo } from '@/lib/guardias';
 import { motor } from '@/lib/db';
 import { MODO, NOMBRE, ROTULO } from '@/lib/modo';
-import { SECCIONES } from '@/lib/secciones';
+import { MENU } from '@/lib/secciones';
 import Menu from '@/components/Menu';
 import Logo from '@/components/Logo';
 import { BotonAtras } from '@/components/BarraNav';
@@ -24,7 +24,7 @@ export default async function Consola({ children }: { children: React.ReactNode 
         <form method="post" action="/api/auth/salir"><button className="boton">Salir</button></form>
       </header>
       <aside className="lateral">
-        <nav aria-label="Secciones"><Menu secciones={SECCIONES.map(({ codigo, slug, nombre, alcance }) => ({ codigo, slug, nombre, alcance }))} /></nav>
+        <nav aria-label="Secciones"><Menu secciones={MENU} /></nav>
         <div className="control" aria-label="Panel de control">
           <div className="fila"><span>MODO</span><b>{MODO}</b></div>
           <div className="fila"><span>BASE</span><b>{base.tipo}</b></div>

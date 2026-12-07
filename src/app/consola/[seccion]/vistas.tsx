@@ -68,7 +68,7 @@ async function Comunidad() {
       </Panel>
       <div className="dos">
         <Panel titulo="Manifestaciones firmadas" meta={`${firmas.length}`}>
-          {!firmas.length && <p className="tenue">Ninguna todavía. Se firman en el alta (/alta), tras identificarse con Google.</p>}
+          {!firmas.length && <p className="tenue">Ya no se recogen: la afiliación se hace en el canal oficial del partido. Aquí solo quedan las anteriores.</p>}
           {firmas.map((f) => <div key={f.id} className="tarjeta"><h2>{f.nombre_firmante}</h2><span className="tenue mono">{String(f.id).slice(0, 8)} · {f.version} · {fecha.format(new Date(f.creada))}</span><span className="tenue">{f.metodo}</span></div>)}
           <p className="nota">Es una manifestación de interés: la afiliación la decide y la formaliza el partido. Nadie recibe nada a cambio y ningún servicio depende de ella.</p>
         </Panel>
@@ -135,7 +135,7 @@ async function Afiliados() {
     FROM personas p ORDER BY (p.estado = 'pendiente') DESC, p.creada DESC`);
   const pend = filas.filter((f) => f.estado === 'pendiente' && !f.baja).length;
   return (
-    <Panel titulo="Afiliados VIP" meta={`${pend} esperan aprobación · ${filas.length} en total`}>
+    <Panel titulo="Miembros de la comunidad" meta={`${pend} esperan aprobación · ${filas.length} en total`}>
       <p className="nota">Quien se registra con Google queda en espera hasta que Dirección lo aprueba. Mientras tanto no recibe comunicaciones ni ve su espacio completo.</p>
       {filas.map((f) => (
         <FichaAfiliado key={f.id} p={{ id: f.id, nombre: f.nombre, email: f.email, municipio: f.municipio, pais_origen: f.pais_origen, telefono: f.telefono, estado: f.estado, baja: !!f.baja, es_demo: f.es_demo,
@@ -248,7 +248,7 @@ async function Mediateca() {
   const medios = await q('SELECT * FROM medios ORDER BY id DESC');
   return (
     <Panel titulo="Material" meta={`${medios.length}`}>
-      <p className="nota">Se registra desde Estudio Viral con la operación 07.14: autor, licencia y permiso de imagen. Lo que muestra a una persona identificable sin permiso archivado queda bloqueado.</p>
+      <p className="nota">Se registra desde Estudio editorial con la operación 07.14: autor, licencia y permiso de imagen. Lo que muestra a una persona identificable sin permiso archivado queda bloqueado.</p>
       {!medios.length && <p className="tenue">Sin material todavía.</p>}
       {medios.map((m) => <div key={m.id} className="linea" style={{ justifyContent: 'space-between' }}><span>{m.titulo} <span className="tenue">· {m.tipo} · {m.autor} · {m.licencia}</span></span><span className={`chip ${m.estado === 'disponible' ? 'c-conectado' : 'c-caducada'}`}>{m.estado}</span></div>)}
     </Panel>

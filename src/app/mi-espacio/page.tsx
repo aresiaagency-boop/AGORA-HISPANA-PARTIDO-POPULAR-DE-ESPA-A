@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { q, uno } from '@/lib/db';
 import { firmaBaja } from '@/lib/auth';
+import { URL_AFILIACION } from '@/lib/programa';
 import { exigirPublico } from '@/lib/guardias';
 import { NOMBRE, ROTULO } from '@/lib/modo';
 import { FINALIDADES } from '@/lib/textos';
@@ -27,7 +28,7 @@ export default async function MiEspacio() {
     uno('SELECT count(*)::int AS n FROM personas WHERE invitado_por = $1', [p.id]),
   ]);
   const dados = cons.filter((c) => c.otorgado).map((c) => c.finalidad as string);
-  const hechos = [true, !!p.municipio, dados.includes('comunicaciones_politicas'), dados.includes('voluntariado'), !!firma];
+  const hechos = [true, !!p.municipio, dados.includes('comunicaciones_politicas'), dados.includes('voluntariado')];
   const pct = Math.round((hechos.filter(Boolean).length / hechos.length) * 100);
   const wa = (process.env.PEPE_WHATSAPP ?? '').replace(/\D/g, '');
   const pasos: [string, string, string, boolean][] = [
@@ -36,7 +37,6 @@ export default async function MiEspacio() {
     ['Venir a un acto', actos.length ? `Próximo: ${actos[0].titulo}, ${actos[0].municipio}, ${actos[0].fecha}.` : 'Te avisaremos del próximo.', '#actos', false],
     ['Hacer oír tu propuesta', 'Cuéntasela a PEPE y llega al equipo.', '#pepe', false],
     ['Colaborar como voluntario', 'Tú decides cuánto y cuándo.', '#perfil', dados.includes('voluntariado')],
-    ['Afiliarte', 'Manifiestas tu interés aquí; la afiliación la tramita el partido.', '#perfil', !!firma],
     ['Invitar a alguien', `${invitados?.n ?? 0} personas han llegado por tu enlace.`, '#invitar', false],
   ];
   return (
@@ -60,6 +60,8 @@ export default async function MiEspacio() {
           <p className="tenue">Nada de esto está condicionado a afiliarte, y afiliarte no da premios ni servicios.</p>
         </div></section>}
 
+        <a className="paso" href="/programa"><span className="mono n">P</span><span><b>Programa 2026 del Partido Popular</b><br /><span className="tenue">Sus propuestas por temas, con el número de cada medida y la fuente. Son propuestas, no ley.</span></span></a>
+        <a className="paso" href={URL_AFILIACION} target="_blank" rel="noopener noreferrer"><span className="mono n">↗</span><span><b>Afiliación en el canal oficial del partido</b><br /><span className="tenue">Se hace allí. Ágora no la tramita ni guarda si te afilias.</span></span></a>
         <a className="paso" href="/servicios"><span className="mono n">i</span><span><b>Servicios de la comunidad</b><br /><span className="tenue">Extranjería y creación de empresas. Información abierta a todos, sin condiciones.</span></span></a>
 
         <section className="panel" id="pepe"><div className="panel-cab"><h3>Habla con PEPE</h3><span className="meta">asistente de IA</span></div><div className="panel-cuerpo pila">
@@ -77,7 +79,6 @@ export default async function MiEspacio() {
           <p>{p.nombre} · <span className="mono tenue">{p.email}</span></p>
           <p className="tenue">{p.municipio ?? 'Municipio sin indicar'} · {p.pais_origen ?? 'Origen sin indicar'}</p>
           {Object.keys(FINALIDADES).map((f) => <div key={f} className="linea" style={{ justifyContent: 'space-between' }}><span>{f.replaceAll('_', ' ')}</span><span className={`chip ${dados.includes(f) ? 'c-conectado' : 'c-apagado'}`}>{dados.includes(f) ? 'Sí' : 'No'}</span></div>)}
-          <div className="linea" style={{ justifyContent: 'space-between' }}><span>interés en afiliarse</span><span className={`chip ${firma ? 'c-conectado' : 'c-apagado'}`}>{firma ? 'Firmado' : 'No'}</span></div>
           <p className="tenue" id="invitar">Tu enlace para invitar: <span className="mono">/alta?i={p.codigo_invitacion}</span></p>
           <div className="linea"><Link className="boton peligro" href={`/baja?e=${encodeURIComponent(p.email)}&t=${firmaBaja(p.email)}`}>Darme de baja</Link></div>
         </div></section>

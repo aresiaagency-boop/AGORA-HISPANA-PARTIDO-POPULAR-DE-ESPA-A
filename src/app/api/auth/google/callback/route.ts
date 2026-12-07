@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { abrir, canjearGoogle, cifrar, cifradoListo, COOKIE, COOKIE_OAUTH, esEquipo, opcionesCookie, rolDe, sellar, sesion, type EstadoOAuth } from '@/lib/auth';
+import { abrir, canjearGoogle, cifrar, cifradoListo, COOKIE, COOKIE_OAUTH, enListaPrueba, esEquipo, opcionesCookie, rolDe, sellar, sesion, type EstadoOAuth } from '@/lib/auth';
 import { auditar, q } from '@/lib/db';
 import { esDemo } from '@/lib/modo';
 
@@ -28,8 +28,8 @@ export async function GET(req: Request) {
     return ir('/consola/correo');
   }
 
-  // En demo solo entra el equipo, también por la puerta de alta.
-  if (esDemo && rol === 'persona') return ir('/entrar?error=demo');
+  // En demo solo entran el equipo y la lista de prueba que fija el OWNER.
+  if (esDemo && rol === 'persona' && !enListaPrueba(g.email)) return ir('/entrar?error=demo');
   await auditar(rol === 'persona' ? 'persona' : g.email, 'entrar', 'acceso', { via: 'google', proposito: e.proposito });
   const r = ir(e.proposito === 'alta' || rol === 'persona' ? '/alta' : '/consola');
   r.cookies.set(COOKIE, sellar({ email: g.email.toLowerCase(), nombre: g.nombre, rol, via: 'google' }, 43200), opcionesCookie(43200));

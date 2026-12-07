@@ -72,7 +72,8 @@ const PERSONAS = [
 ] as const;
 
 export async function sembrar(c: Consulta): Promise<void> {
-  const ya = await c('SELECT count(*)::int AS n FROM fichas');
+  // Las fichas del programa llegan por migración: no cuentan como semilla ya aplicada.
+  const ya = await c(`SELECT count(*)::int AS n FROM fichas WHERE id NOT LIKE 'prog26-%'`);
   if (ya.rows[0].n > 0) return;
 
   for (const f of FICHAS) {

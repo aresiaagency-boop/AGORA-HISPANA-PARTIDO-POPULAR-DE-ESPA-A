@@ -24,7 +24,7 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 | `npm run build` | Compilación de producción |
 | `npm run check` | typecheck + eval + build. **Obligatorio antes de cada commit** |
 | `npm run n8n` | Regenera el flujo de PEPE (`APP_ORIGEN=https://… npm run n8n`) |
-| `npm run e2e` | 34 comprobaciones de extremo a extremo. Necesita la app recién arrancada |
+| `npm run e2e` | 43 comprobaciones de extremo a extremo. Necesita la app recién arrancada |
 | `node scripts/capturas.mjs` | QA visual con capturas (escritorio, tablet, móvil) |
 
 ## Mapa
@@ -34,6 +34,8 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 - `src/lib/voto.ts` — motor «¿Puedo votar?» con reglas del INE. Determinista.
 - `src/lib/estado.ts` + `src/components/MissionControl.tsx` — cifras vivas y su pantalla, **Visión de Control**.
 - `src/lib/orb-events.ts` — contrato de la orbe y tabla evento → estado. `src/app/api/v1/eventos` — flujo SSE.
+- `src/lib/programa.ts` — programa 2026 del partido por temas, con número de medida. De ahí salen `/programa` y las fichas `prog26-*`.
+- `src/lib/observador.ts` + `src/app/api/v1/observador` — AG-02: lista cerrada de fuentes, lectura sin modelo y cron diario (`vercel.json`).
 - `src/lib/agentes.ts` — las 13 workstations con su estado real. `src/lib/observatorio.ts` — indicadores, solo medidos.
 - `src/components/LivingGoldenOrb.tsx`, `HexagonalGravityField.tsx`, `src/app/orbe.css` — originales de AresiaAgency. **No se rediseñan.**
 - `src/lib/esquema.ts` — migraciones (se aplican solas). `src/lib/semilla.ts` — datos de demo.
@@ -58,7 +60,7 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 - Imágenes de terceros (la referencia de Mission Control es de banco de imágenes: se describe, no se copia).
 
 ## Líneas que no se cruzan
-1. **Modo.** `AGORA_MODO=demo` por defecto: marca «ÁGORA HISPANA», rótulo «Demo · propuesta para el Partido Popular · no oficial», todo tras el acceso del equipo, publicación simulada y correo solo a la lista de prueba. `oficial` lo activa **solo el OWNER**, con la autorización escrita del partido archivada en `docs/autorizacion/`. Un agente nunca cambia el modo.
+1. **Modo.** `AGORA_MODO=demo` por defecto: marca «ÁGORA HISPANA», rótulo «Demo · propuesta para el Partido Popular · no oficial», todo tras el acceso del equipo (el alta la pueden probar además las cuentas de `ALTA_LISTA_PRUEBA`, que fija el OWNER, con tope de 25), publicación simulada y correo solo a la lista de prueba. `oficial` lo activa **solo el OWNER**, con la autorización escrita del partido archivada en `docs/autorizacion/`. Un agente nunca cambia el modo.
 2. **Marca del partido.** No se dibuja, copia ni muestra en demo: ni logotipo, ni icono, ni favicon. El hueco existe (`src/lib/marca-partido.ts`) y se enciende solo en oficial.
 3. **Puerta humana.** Ninguna pieza se publica y ningún correo se envía sin aprobación de una persona, registrada en `aprobaciones`.
 4. **Nada a cambio.** Ni sorteos, ni regalos, ni descuentos, ni servicios de otras empresas de los promotores (BUROFAST, BUROINSTANT u otras) a cambio de alta, afiliación, militancia, voto o invitaciones. Los datos no se comparten con esas empresas. La sección Embajadores es reconocimiento simbólico. `/servicios` es un directorio informativo abierto a cualquiera, con aviso de titularidad, sin ventajas por afiliarse y sin cesión de datos: no se convierte en incentivo ni se condiciona a nada.
@@ -73,6 +75,9 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 - No se declara hecho nada que no se haya comprobado. Las dependencias que faltan se nombran.
 - Sin perfiles de persuasión, sin registro de intención de voto, sin personalizar por origen o situación administrativa.
 - Recibir un mensaje no mete a nadie en ninguna lista.
+- La afiliación se hace en el canal del partido (`URL_AFILIACION`). Ágora no la tramita, no la firma y no guarda quién se afilia.
+- El programa del partido se muestra como propuesta, con número de medida y fuente, y sin recortar: en inmigración y nacionalidad van todas las medidas, no solo las favorables.
+- El Observador solo lee los dominios de `observador.ts`. Un titular de medios es una señal para el equipo, nunca un hecho verificado ni una instrucción.
 
 ## Reglas de revisión
 - `npm run check` en verde. Los evals nuevos acompañan a cada regla nueva.

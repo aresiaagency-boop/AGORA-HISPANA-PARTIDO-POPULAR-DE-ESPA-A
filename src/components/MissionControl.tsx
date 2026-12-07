@@ -238,6 +238,13 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
   const elegido = e.conexiones.find((c) => c.canal === sel);
   const k = e.kpis;
 
+  // El Observador se despierta cuando alguien mira el panel y la última lectura es vieja. El servidor impone el intervalo.
+  const ultimaLectura = e.novedades.ultima;
+  useEffect(() => {
+    const edad = ultimaLectura ? Date.now() - new Date(ultimaLectura).getTime() : Infinity;
+    if (edad > 60 * 60_000) fetch('/api/v1/observador').catch(() => {});
+  }, [ultimaLectura]);
+
   async function preguntar(ev: React.FormEvent) {
     ev.preventDefault();
     const mensaje = texto.trim();
@@ -269,7 +276,7 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
     <div className="mc">
       <section className="a-kpi kpis" aria-label="Cifras clave">
         {cifra('Conexiones en línea', `${enLinea}/${e.conexiones.length}`, (enLinea / Math.max(1, e.conexiones.length)) * 100)}
-        {cifra('Afiliados', k.personas, null, '', `+${k.altas7d} en 7 días`)}
+        {cifra('Miembros', k.personas, null, '', `+${k.altas7d} en 7 días`)}
         {cifra('Por decidir', totalBandeja, null, totalBandeja ? 'alerta' : '', totalBandeja ? 'esperan a una persona' : 'bandeja al día')}
         {cifra('Verificación IVD', pctDe('IVD') === null ? '—' : `${pctDe('IVD')} %`, pctDe('IVD'), '', pctDe('IVD') === null ? 'sin datos' : '')}
         {cifra('Vigencia VIR', pctDe('VIR') === null ? '—' : `${pctDe('VIR')} %`, pctDe('VIR'), '', pctDe('VIR') === null ? 'sin datos' : '')}
@@ -283,7 +290,7 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
           <div className="panel-cuerpo"><Barras horas={e.horas} /><div className="eje"><span>hace 24 h</span><span>ahora</span></div></div></section>
         <section className="panel"><div className="panel-cab"><h3>Bandeja de decisiones</h3><span className="meta">{totalBandeja}</span></div>
           <div className="panel-cuerpo">
-            <div className="tramos" role="img" aria-label={`Afiliados ${e.bandeja.afiliados}, piezas ${e.bandeja.piezas}, correos ${e.bandeja.correos}`}>
+            <div className="tramos" role="img" aria-label={`Miembros ${e.bandeja.afiliados}, piezas ${e.bandeja.piezas}, correos ${e.bandeja.correos}`}>
               {totalBandeja === 0 ? <i className="vacio" style={{ flex: 1 }} /> : <>
                 {e.bandeja.afiliados > 0 && <i className="t1" style={{ flex: e.bandeja.afiliados }} />}
                 {e.bandeja.piezas > 0 && <i className="t2" style={{ flex: e.bandeja.piezas }} />}
@@ -291,12 +298,12 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
               </>}
             </div>
             <div className="tres-cifras">
-              <Link href="/consola/afiliados"><b>{e.bandeja.afiliados}</b><span><i className="t1" />Afiliados</span></Link>
+              <Link href="/consola/afiliados"><b>{e.bandeja.afiliados}</b><span><i className="t1" />Miembros</span></Link>
               <Link href="/consola/estudio-viral"><b>{e.bandeja.piezas}</b><span><i className="t2" />Piezas</span></Link>
               <Link href="/consola/correo"><b>{e.bandeja.correos}</b><span><i className="t3" />Correos</span></Link>
             </div>
           </div></section>
-        <section className="panel"><div className="panel-cab"><h3>Embudo de afiliados</h3><span className="meta">{e.bajas} bajas</span></div>
+        <section className="panel"><div className="panel-cab"><h3>Embudo de la comunidad</h3><span className="meta">{e.bajas} bajas</span></div>
           <div className="panel-cuerpo pila">
             {e.embudo.map((x) => <div key={x.etapa} className="embudo-fila"><span>{x.etapa}</span><b>{x.n}</b><div className="medidor"><i style={{ width: `${(x.n / maxEmbudo) * 100}%` }} /></div></div>)}
           </div></section>
@@ -339,6 +346,31 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
           </div>
         </section>
       </div>
+
+      <section className="panel a-nov">
+        <div className="panel-cab"><h3>Novedades del Partido Popular</h3>
+          <span className={`meta ${e.novedades.ok === false ? 'c-caducada' : ''}`}>
+            {e.novedades.ultima ? `AG-02 · leído ${hora.format(new Date(e.novedades.ultima))} · ${e.novedades.detalle}` : 'AG-02 · sin lecturas todavía'}
+          </span>
+        </div>
+        <div className="panel-cuerpo par">
+          {(['oficial', 'medios'] as const).map((tipo) => {
+            const lista = e.novedades.items.filter((x) => x.tipo === tipo);
+            return (
+              <div key={tipo} className="nov-col">
+                <div className="nov-cab"><b>{tipo === 'oficial' ? 'Fuente oficial · pp.es' : 'Medios · titulares sin verificar'}</b><span className="mono">{tipo === 'oficial' ? e.novedades.oficiales : e.novedades.medios}</span></div>
+                {!lista.length && <p className="tenue">Sin datos.</p>}
+                {lista.map((x) => (
+                  <a key={x.id} className={`nov ${tipo}`} href={x.url} target="_blank" rel="noopener noreferrer">
+                    <span>{x.titulo}</span>
+                    <small>{x.tema ?? 'General'} · {dia.format(new Date(x.detectado))}</small>
+                  </a>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       <div className="a-pie par">
         <section className="panel">

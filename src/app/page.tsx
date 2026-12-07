@@ -19,13 +19,13 @@ export default function Portada() {
         </div></section>
         <div className="dos">
           <a className="tarjeta acceso" href={google ? '/api/auth/google?proposito=entrar' : '/entrar'}>
-            <span className="cod mono">01</span><h2>Dirección</h2><p className="tenue">Panel Visión de Control, Estudio Viral, comunidad y PEPE.</p><span className="boton primario">Entrar con Google</span>
+            <span className="cod mono">01</span><h2>Dirección</h2><p className="tenue">Panel Visión de Control, Observatorio, Estudio editorial y PEPE.</p><span className="boton primario">Entrar con Google</span>
           </a>
           <a className="tarjeta acceso" href={google ? '/api/auth/google?proposito=alta' : '/alta'}>
-            <span className="cod mono">02</span><h2>Afiliado VIP</h2><p className="tenue">Tu espacio personal: crea tu perfil paso a paso y habla con PEPE.</p><span className="boton primario">Entrar con Google</span>
+            <span className="cod mono">02</span><h2>Comunidad</h2><p className="tenue">Tu espacio personal: crea tu perfil paso a paso y habla con PEPE.</p><span className="boton primario">Entrar con Google</span>
           </a>
         </div>
-        <p className="tenue" style={{ textAlign: 'center' }}><a href="/servicios">Servicios de la comunidad</a></p>
+        <p className="tenue" style={{ textAlign: 'center' }}><a href="/programa">Programa 2026</a> · <a href="/servicios">Servicios de la comunidad</a> · <a href="/privacidad">Privacidad</a></p>
       </div>
     </main>
   );

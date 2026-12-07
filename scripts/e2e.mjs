@@ -2,7 +2,8 @@
 // Uso: BASE=http://localhost:3000 OWNER_EMAIL=… OWNER_PASSWORD=… npm run e2e
 // Necesita una base de demo recién sembrada (arranca la app justo antes): las pruebas consumen los datos de semilla.
 // Comprueba control de acceso, el circuito editorial con su puerta humana, la
-// gestión de afiliados, el flujo de eventos SSE y la secuencia de estados de la orbe.
+// gestión de miembros, el flujo de eventos SSE, la secuencia de estados de la orbe,
+// el programa 2026 y el Observador.
 const B = process.env.BASE ?? 'http://localhost:3000';
 let cookie = '';
 let fallos = 0;
@@ -102,6 +103,25 @@ ok((await fetch(`${B}/api/v1/operaciones/05.01`, { method: 'POST', headers: { co
 // 5 · Pantallas nuevas y herramientas de n8n protegidas
 for (const s of ['observatorio', 'workstations', 'cumplimiento', 'estudio-viral']) ok((await fetch(`${B}/consola/${s}`, { headers: cab() })).status === 200, `pantalla ${s}`);
 ok((await fetch(`${B}/api/v1/pepe/herramientas/buscar_programa`, { method: 'POST', body: '{}' })).status === 401, 'herramientas de n8n exigen token');
+
+// 6 · Incremento 2: privacidad pública, programa, alta sin firma y Observador
+ok((await fetch(`${B}/privacidad`)).status === 200, 'la privacidad se lee sin sesión');
+{
+  const r = await fetch(`${B}/programa`, { redirect: 'manual' });
+  ok(r.status >= 300 && r.status < 400, 'en demo el programa pide sesión');
+  const h = await (await fetch(`${B}/programa`, { headers: cab() })).text();
+  ok(/Medida (<!-- -->)?141/.test(h) && h.includes('afiliado.pp.es'), 'el programa cita medidas y el canal oficial de afiliación');
+  const fichas = (await op('01.05', { pregunta: 'nacionalidad Hispanidad requisitos' })).resultado?.fichas ?? [];
+  ok(fichas.some((f) => f.id === 'prog26-nacionalidad' && f.etiqueta === 'Propuesta del programa'), 'PEPE encuentra la ficha del programa como propuesta');
+  const alta = await json('/api/v1/alta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nombre: 'Prueba Sin Firma', finalidades: { informacion_civica: true }, interesAfiliacion: true, firmaNombre: 'Prueba Sin Firma', aceptaFirma: true }) });
+  ok(alta.status === 200 && !('firma' in (alta.cuerpo ?? {})), 'el alta ya no firma interés en afiliarse', JSON.stringify(alta.cuerpo));
+  const obs = await op('23.01');
+  ok(obs.status === 200 && Array.isArray(obs.resultado?.lecturas) && obs.resultado.lecturas.length === 2, 'el Observador ejecuta sus dos lecturas y dice el resultado', JSON.stringify(obs.resultado));
+  const est = (await json('/api/v1/estado')).cuerpo;
+  ok(est?.novedades && est.novedades.ultima !== null && typeof est.novedades.ok === 'boolean', 'Visión de Control recibe el estado real del Observador');
+  ok(!est?.embudo?.some((x) => /afiliarse/i.test(x.etapa)), 'el embudo no cuenta interés en afiliarse');
+  ok((await fetch(`${B}/consola/programa`, { headers: cab() })).status === 200, 'pantalla programa');
+}
 
 console.log(fallos ? `\n${fallos} comprobaciones fallan.` : '\nTodas las comprobaciones pasan.');
 process.exit(fallos ? 1 : 0);

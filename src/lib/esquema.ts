@@ -1,3 +1,4 @@
+import { sqlFichasPrograma } from './programa';
 // Migraciones. Se aplican solas al arrancar, una vez cada una.
 // Sin int8 ni numeric: pg y PGlite los devuelven con tipos distintos.
 export const MIGRACIONES: { id: string; sql: string }[] = [
@@ -263,5 +264,31 @@ INSERT INTO public_sources (id, nombre, url, tipo, materia) VALUES
   ('mivau', 'Ministerio de Vivienda y Agenda Urbana', 'https://www.mivau.gob.es/', 'contraste', 'Vivienda'),
   ('interior', 'Ministerio del Interior', 'https://www.interior.gob.es/', 'contraste', 'Seguridad y nacionalidad');
 `,
+  },
+  {
+    // OS 3.0 · incremento 2: novedades leídas por el Observador y fichas del programa 2026. Solo añade.
+    id: '004_novedades_programa_2026',
+    sql: `
+CREATE TABLE novedades (
+  id serial PRIMARY KEY,
+  fuente text NOT NULL,
+  tipo text NOT NULL,
+  titulo text NOT NULL,
+  url text NOT NULL UNIQUE,
+  tema text,
+  publicado timestamptz,
+  detectado timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX novedades_detectado ON novedades (detectado DESC);
+CREATE TABLE lecturas_fuente (
+  id serial PRIMARY KEY,
+  fuente text NOT NULL,
+  ok boolean NOT NULL,
+  detalle text NOT NULL,
+  nuevas integer NOT NULL DEFAULT 0,
+  ms integer NOT NULL,
+  creada timestamptz NOT NULL DEFAULT now()
+);
+` + sqlFichasPrograma(),
   },
 ];

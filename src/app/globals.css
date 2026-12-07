@@ -424,3 +424,41 @@ h3 { animation: encender 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .tres-cifras span i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
 @media (max-width: 1020px) { .columna { grid-template-rows: auto; } }
 .columna { grid-template-rows: auto auto minmax(0, 1fr); }
+
+/* ── Incremento 2 · azul institucional, menú por módulos, novedades y programa ───────────── */
+:root {
+  --azul-pp: #1D84CE;
+  --azul-pp-claro: #7cc4f5;
+  --fondo-2: #081424;
+  --panel-2: rgba(20, 62, 108, 0.30);
+}
+.kpi .barra-kpi i { background: linear-gradient(90deg, var(--azul-pp), var(--oro), var(--oro-blanco)); }
+.publico a:not(.boton):not(.paso):not(.tarjeta):not(.nov) { color: var(--azul-pp-claro); }
+.chip.oficial { border-color: rgba(29, 132, 206, 0.7); color: var(--azul-pp-claro); background: rgba(29, 132, 206, 0.14); }
+
+.menu-grupo { display: block; padding: 12px 10px 4px; font: 600 10px/1.2 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--azul-pp-claro); border-top: 1px solid rgba(29, 132, 206, 0.28); margin-top: 4px; }
+.menu tbody tr:first-child .menu-grupo { border-top: 0; margin-top: 0; }
+
+.mc { grid-template-areas: "kpi kpi kpi" "izq nucleo der" "nov nov nov" "pie pie pie"; grid-template-rows: auto minmax(520px, auto) auto auto; }
+.a-nov { grid-area: nov; border-color: rgba(29, 132, 206, 0.45); }
+.a-nov .panel-cab h3 { color: var(--azul-pp-claro); }
+.nov-col { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.nov-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; color: var(--tenue); padding-bottom: 4px; border-bottom: 1px solid var(--linea-2); }
+.nov { display: grid; gap: 2px; padding: 9px 11px; min-height: 46px; border-left: 3px solid var(--oro); background: rgba(8, 20, 36, 0.55); color: var(--texto); text-decoration: none; border-radius: 0 8px 8px 0; }
+.nov.oficial { border-left-color: var(--azul-pp); }
+.nov span { font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+.nov small { font: 11px var(--mono); color: var(--tenue); }
+.nov:active, .nov:focus-visible { outline: 2px solid var(--oro-blanco); outline-offset: 1px; }
+
+.tema { border-left: 3px solid var(--azul-pp); }
+.medidas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.medidas li { display: grid; grid-template-columns: minmax(96px, max-content) 1fr; gap: 10px; align-items: baseline; }
+.medidas li .mono { font-size: 11px; color: var(--oro-blanco); }
+
+@media (max-width: 1020px) {
+  .mc { grid-template-areas: "kpi kpi" "nucleo nucleo" "izq der" "nov nov" "pie pie"; grid-template-rows: auto; }
+}
+@media (max-width: 640px) {
+  .mc { grid-template-areas: "kpi" "nucleo" "izq" "der" "nov" "pie"; }
+  .medidas li { grid-template-columns: 1fr; gap: 2px; }
+}
