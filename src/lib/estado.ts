@@ -5,6 +5,7 @@ import { googleListo, authLista, cifradoListo } from './auth';
 import { PLAZOS, ELECCIONES } from './voto';
 import { kpis, type Kpi } from './observatorio';
 import { modeloListo } from './modelo';
+import { observar } from './observador';
 
 export type EstadoCanal = 'conectado' | 'sesion_agente' | 'pendiente' | 'apagado' | 'caducada' | 'sin_respuesta';
 
@@ -91,6 +92,9 @@ async function porHora(): Promise<number[]> {
 
 export async function estadoVivo(): Promise<EstadoVivo> {
   const base = await motor();
+  // Con base en memoria (demo sin PostgreSQL) cada función de Vercel tiene la suya: la que pinta el panel lee las fuentes ella misma.
+  // El Observador respeta su intervalo, así que esto ocurre una vez por instancia.
+  if (base.tipo === 'memoria') await observar('panel', false).catch(() => undefined);
   const filas = await q<Conexion>('SELECT canal, nombre, via, estado, cuenta, detalle FROM conexiones ORDER BY canal');
   const eventos = await q<{ objeto: string; n: number }>(`SELECT objeto, count(*)::int AS n FROM registro_auditoria WHERE creada > now() - interval '10 minutes' GROUP BY objeto`);
   const ev = (o: string) => eventos.find((e) => e.objeto === o)?.n ?? 0;
