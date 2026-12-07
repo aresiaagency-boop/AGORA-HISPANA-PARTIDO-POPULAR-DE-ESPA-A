@@ -74,3 +74,11 @@ Construida la beta completa: consola con 21 secciones, Mission Control en vivo c
 3. Revisión humana de las 46 medidas y de las fichas antiguas de la semilla.
 4. Observador: redes sociales, las otras nueve fuentes, versión y huella por documento.
 5. Estudio editorial: revisar la rúbrica de «enganche» frente a OS 3.0.
+
+### Segunda entrega del mismo día
+- Dirección no quiere conexiones ni métricas técnicas en Visión de Control: quiere noticias del partido, temas, resumen y decisiones. Hecho; conexiones en Configuración.
+- Resumen del día con modelo vía `src/lib/modelo.ts`. Sin clave en Vercel no hay resumen. Sin probar con modelo real.
+- El borrador de n8n `IDYU85wWCXaU9Ugt` ya tiene la versión corregida (no lee URL ni clave del mensaje). Sigue sin credenciales y con cuatro marcadores `CAMBIA-ESTO` de Evolution.
+- En la vista previa de Vercel cada función tiene su propia base en memoria: lo que escribe el Observador no lo ve `/api/v1/estado`. Para ver noticias en staging hace falta `DATABASE_URL_STAGING`.
+- Desde Vercel el Observador sí lee: pp.es 6 titulares, medios 40.
+- Dirección quiere «conversión sutil» con LLM. No se construye: la persuasión es abierta (programa con fuente, invitación al canal oficial) y PEPE no orienta el voto.

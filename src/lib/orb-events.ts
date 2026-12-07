@@ -54,6 +54,7 @@ const REGLAS: Record<string, Regla> = {
   'mediateca.subir': (p) => (p.bloqueado ? ['warning', 'medium', 'Material bloqueado: falta permiso de imagen'] : ['success', 'subtle', 'Material registrado']),
   'voz.proponer': () => ['receiving', 'subtle', 'Propuesta recibida'],
   'fuentes.verificar': (p) => ['consulting_official_source', 'medium', `Fuente verificada: ${p.fuente}`],
+  'observador.informar': (p) => ['manifesting', 'medium', `Resumen del día listo: ${p.puntos} puntos`],
 };
 
 export function manifiesto(eventType: string, payload: Record<string, any> = {}): OrbManifestDetail | null {

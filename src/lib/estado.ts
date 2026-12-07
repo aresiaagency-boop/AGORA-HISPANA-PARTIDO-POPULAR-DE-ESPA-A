@@ -4,6 +4,7 @@ import { MODO } from './modo';
 import { googleListo, authLista, cifradoListo } from './auth';
 import { PLAZOS, ELECCIONES } from './voto';
 import { kpis, type Kpi } from './observatorio';
+import { modeloListo } from './modelo';
 
 export type EstadoCanal = 'conectado' | 'sesion_agente' | 'pendiente' | 'apagado' | 'caducada' | 'sin_respuesta';
 
@@ -33,6 +34,9 @@ export interface EstadoVivo {
     h24: number; oficiales: number; medios: number;
     ultima: string | null; ok: boolean | null; detalle: string | null;
   };
+  temas: { tema: string; n: number }[];
+  informe: { creado: string; modelo: string; puntos: { titulo: string; url: string; porque: string }[] } | null;
+  modeloListo: boolean;
 }
 
 let n8nCache: { t: number; ok: boolean } | null = null;
@@ -48,10 +52,17 @@ async function n8nVivo(): Promise<boolean | null> {
 
 const n = async (sql: string) => (await uno<{ n: number }>(sql))?.n ?? 0;
 
+async function informe(): Promise<EstadoVivo['informe']> {
+  const f = await uno<{ modelo: string; puntos: unknown; creado: string }>('SELECT modelo, puntos, creado FROM informes_ia ORDER BY id DESC LIMIT 1');
+  if (!f) return null;
+  const puntos = (typeof f.puntos === 'string' ? JSON.parse(f.puntos) : f.puntos) as NonNullable<EstadoVivo['informe']>['puntos'];
+  return { modelo: f.modelo, creado: new Date(f.creado).toISOString(), puntos };
+}
+
 async function novedades(): Promise<EstadoVivo['novedades']> {
   const items = await q<{ id: number; fuente: string; tipo: string; titulo: string; url: string; tema: string | null; detectado: string }>(
-    `(SELECT id, fuente, tipo, titulo, url, tema, detectado FROM novedades WHERE tipo = 'oficial' ORDER BY id DESC LIMIT 6)
-     UNION ALL (SELECT id, fuente, tipo, titulo, url, tema, detectado FROM novedades WHERE tipo = 'medios' ORDER BY id DESC LIMIT 6)`);
+    `(SELECT id, fuente, tipo, titulo, url, tema, detectado FROM novedades WHERE tipo = 'oficial' ORDER BY id DESC LIMIT 12)
+     UNION ALL (SELECT id, fuente, tipo, titulo, url, tema, detectado FROM novedades WHERE tipo = 'medios' ORDER BY id DESC LIMIT 24)`);
   const ultima = await uno<{ creada: string; ok: boolean; detalle: string }>(`SELECT creada, ok, detalle FROM lecturas_fuente WHERE fuente = 'pp' ORDER BY id DESC LIMIT 1`);
   return {
     items: items.map((x) => ({ ...x, detectado: new Date(x.detectado).toISOString() })),
@@ -138,6 +149,9 @@ export async function estadoVivo(): Promise<EstadoVivo> {
     ],
     bajas: await n('SELECT count(*)::int AS n FROM personas WHERE baja IS NOT NULL'),
     novedades: await novedades(),
+    temas: await q<{ tema: string; n: number }>(`SELECT coalesce(tema, 'General') AS tema, count(*)::int AS n FROM novedades WHERE detectado > now() - interval '7 days' GROUP BY 1 ORDER BY 2 DESC`),
+    informe: await informe(),
+    modeloListo: modeloListo(),
     indicadores: await indicadores(),
     horas: await porHora(),
     latencias: (await q<{ ms: number }>('SELECT ms FROM agent_executions ORDER BY id DESC LIMIT 24')).map((x) => x.ms).reverse(),

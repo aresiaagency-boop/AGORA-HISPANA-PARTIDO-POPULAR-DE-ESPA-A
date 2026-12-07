@@ -58,3 +58,15 @@ Las rutas no cambian.
 - URI de redirección de staging añadida; en vista previa el origen es el de la rama.
 - **Pendiente:** publicar la app de OAuth. Google exige una URL de privacidad válida (`/privacidad`, que llega a
   producción con este incremento). Mientras siga en «Prueba» solo entran los usuarios de prueba y el permiso de Gmail caduca a los 7 días.
+
+## Visión de Control informativa (mismo día, segunda entrega)
+
+Dirección pidió quitar del panel las conexiones (Gmail, vidIQ, redes) y los indicadores técnicos. Ahora muestra:
+noticias del partido (pp.es), titulares de medios, diez temas alrededor de la orbe con su número de noticias de siete días
+(tocar un tema filtra las listas), «Lo más importante hoy», la bandeja de decisiones, el embudo de la comunidad, la cuenta
+atrás de plazos, el programa por temas y PEPE. Las conexiones siguen en Configuración y los indicadores en Observatorio.
+
+«Lo más importante hoy» lo redacta un modelo de gama alta a través de `src/lib/modelo.ts` (Model Gateway mínimo):
+`ANTHROPIC_API_KEY` (por defecto `claude-opus-5-5`) u `OPENAI_API_KEY` (por defecto `gpt-4.1`); `MODELO_ALTO` cambia el modelo.
+El modelo solo elige titulares de la lista y añade una frase; título y enlace salen de la base. Un resumen cada seis horas como mucho.
+Sin clave, el panel dice «Sin modelo conectado» y enseña los titulares. **No comprobado con un modelo real:** no hay clave en el entorno.

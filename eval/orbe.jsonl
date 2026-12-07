@@ -13,3 +13,4 @@
 {"evento":"acceso.entrar","payload":{},"espera":null}
 {"evento":"demo.semilla","payload":{},"espera":null}
 {"evento":"cualquier.cosa","payload":{},"espera":null}
+{"evento":"observador.informar","payload":{"puntos":4},"espera":"manifesting"}

@@ -29,3 +29,5 @@ URI de redirección de OAuth: `<APP_ORIGEN>/api/auth/google/callback`.
 | `ALTA_LISTA_PRUEBA` | Correos invitados a probar el alta en demo, separados por comas. Tope de 25. | No |
 | `CRON_SECRET` | Opcional. Si existe, Vercel lo envía con el cron y `/api/v1/observador` devuelve el detalle de cada lectura. | Sí |
 | `VERCEL_BRANCH_URL` | La pone Vercel. En vista previa fija el origen de la rama para el acceso con Google. | No |
+| `ANTHROPIC_API_KEY` u `OPENAI_API_KEY` | Clave del modelo que redacta «Lo más importante hoy». Basta una. | Sí |
+| `MODELO_ALTO` | Opcional. Identificador del modelo si no quieres el de por defecto. | No |

@@ -4,9 +4,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { Conexion, EstadoVivo } from '@/lib/estado';
-import type { Kpi } from '@/lib/observatorio';
 import { LivingGoldenOrb } from '@/components/LivingGoldenOrb';
 import { orb, type OrbManifestDetail } from '@/lib/orb-events';
+import { TEMAS } from '@/lib/programa';
+
+// Diez temas alrededor de la orbe. Cada nodo cuenta noticias reales de los últimos siete días.
+const TEMAS_NUCLEO = ['Instituciones', 'Vivienda', 'Impuestos', 'Empleo', 'Inmigración', 'Sanidad', 'Educación', 'Seguridad', 'Iberoamérica', 'General'];
+const MEDIDAS_PROGRAMA = TEMAS.reduce((s, t) => s + t.medidas.reduce((a, [n]) => { const m = String(n).match(/^(\d+)–(\d+)$/); return a + (m ? Number(m[2]) - Number(m[1]) + 1 : 1); }, 0), 0);
 
 const ORDEN = ['n8n', 'vidiq', 'higgsfield', 'instagram', 'facebook', 'tiktok', 'gmail', 'whatsapp', 'google', 'basedatos'];
 const ETIQUETA: Record<string, string> = {
@@ -54,43 +58,10 @@ function plano(w: number, h: number): Plano {
 }
 
 // Anillo de porcentaje. Sin dato medido, el anillo queda vacío y lo dice.
-function Anillo({ k }: { k: Kpi }) {
-  const radio = 26, largo = 2 * Math.PI * radio, v = k.valor;
-  return (
-    <div className="anillo-kpi" title={k.base}>
-      <svg viewBox="0 0 64 64" role="img" aria-label={`${k.nombre}: ${v === null ? 'sin datos' : `${v} ${k.unidad}`}`}>
-        <circle cx="32" cy="32" r={radio} className="pista" />
-        {v !== null && <circle cx="32" cy="32" r={radio} className="valor" strokeDasharray={`${(Math.min(100, v) / 100) * largo} ${largo}`} transform="rotate(-90 32 32)" />}
-        <text x="32" y="37" textAnchor="middle">{v === null ? '—' : Math.round(v)}</text>
-      </svg>
-      <b>{k.sigla}</b><span>{v === null ? 'sin datos' : k.unidad}</span>
-    </div>
-  );
-}
 
 // Barras de eventos por hora (24 h). La última barra es la hora en curso.
-function Barras({ horas }: { horas: number[] }) {
-  const max = Math.max(1, ...horas);
-  return (
-    <svg className="barras" viewBox="0 0 240 64" preserveAspectRatio="none" role="img" aria-label={`Eventos por hora en las últimas 24 horas. Máximo ${max}.`}>
-      {[16, 32, 48].map((y) => <line key={y} x1="0" x2="240" y1={y} y2={y} className="guia" />)}
-      {horas.map((n, i) => <rect key={i} x={i * 10 + 1.5} width="7" y={62 - (n / max) * 56} height={Math.max(1, (n / max) * 56)} className={i === 23 ? 'actual' : n ? '' : 'vacia'} />)}
-    </svg>
-  );
-}
 
 // Línea de las últimas latencias medidas.
-function Chispa({ valores }: { valores: number[] }) {
-  if (valores.length < 2) return <p className="tenue" style={{ margin: 0 }}>{valores.length ? 'Una sola medición.' : 'Sin mediciones todavía.'}</p>;
-  const max = Math.max(1, ...valores), paso = 240 / (valores.length - 1);
-  const pts = valores.map((v, i) => `${(i * paso).toFixed(1)},${(58 - (v / max) * 50).toFixed(1)}`).join(' ');
-  return (
-    <svg className="barras" viewBox="0 0 240 64" preserveAspectRatio="none" role="img" aria-label={`Últimas ${valores.length} latencias. Máxima ${max} ms.`}>
-      {[16, 32, 48].map((y) => <line key={y} x1="0" x2="240" y1={y} y2={y} className="guia" />)}
-      <polyline points={pts} className="linea-chispa" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
 
 function Nucleo({ conexiones, sel, elegir, modo, ahora }: { conexiones: Conexion[]; sel: string | null; elegir: (c: string) => void; modo: string; ahora: string }) {
   const caja = useRef<HTMLDivElement>(null);
@@ -106,13 +77,13 @@ function Nucleo({ conexiones, sel, elegir, modo, ahora }: { conexiones: Conexion
     return () => ro.disconnect();
   }, []);
   const g = useMemo(() => plano(t.w, t.h), [t]);
-  const lista = ORDEN.map((c) => conexiones.find((x) => x.canal === c)).filter(Boolean) as Conexion[];
-  const enLinea = lista.filter((c) => c.estado === 'conectado' || c.estado === 'sesion_agente').length;
+  const lista = conexiones;
+  const enLinea = lista.filter((c) => c.estado === 'conectado').length;
   const forma = `${TALLA},0 ${g.nw},0 ${g.nw},${g.nh - TALLA} ${g.nw - TALLA},${g.nh} 0,${g.nh} 0,${TALLA}`;
   const bisel = `${TALLA},0 ${TALLA + 30},0 0,${TALLA + 30} 0,${TALLA}`;
   return (
     <div ref={caja} className="nucleo-caja" >
-      <svg className="nucleo-svg" viewBox={`0 0 ${g.w} ${g.h}`} role="group" aria-label="Mapa de conexiones en tiempo real">
+      <svg className="nucleo-svg" viewBox={`0 0 ${g.w} ${g.h}`} role="group" aria-label="Temas con noticias del Partido Popular en los últimos siete días">
         <defs>
           <radialGradient id="brillo"><stop offset="0" stopColor="#D4AF37" stopOpacity="0.5" /><stop offset="0.7" stopColor="#D4AF37" stopOpacity="0.08" /><stop offset="1" stopColor="#D4AF37" stopOpacity="0" /></radialGradient>
           <linearGradient id="plasma" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFF6D6" /><stop offset="0.35" stopColor="#D4AF37" /><stop offset="0.7" stopColor="#0066FF" /><stop offset="1" stopColor="#0066FF" /></linearGradient>
@@ -122,7 +93,7 @@ function Nucleo({ conexiones, sel, elegir, modo, ahora }: { conexiones: Conexion
           <line x1={g.cx} y1="6" x2={g.cx} y2={g.h - 6} /><line x1="6" y1={g.cy} x2={g.w - 6} y2={g.cy} />
           {!g.columnas && <><ellipse cx={g.cx} cy={g.cy} rx={g.rx} ry={g.ry} strokeDasharray="2 6" /><ellipse cx={g.cx} cy={g.cy} rx={g.rx * 0.6} ry={g.ry * 0.6} strokeDasharray="1 8" /></>}
         </g>
-        <text className="cota" x="12" y="16">CONEXIONES {enLinea}/{lista.length} EN LÍNEA</text>
+        <text className="cota" x="12" y="16">TEMAS CON NOTICIAS {enLinea}/{lista.length} · 7 DÍAS</text>
         <text className="cota" x={g.w - 12} y="16" textAnchor="end">ACTUALIZADO {hora.format(new Date(ahora))}</text>
         <text className="cota" x="12" y={g.h - 8}>MODO {modo.toUpperCase()}</text>
         <text className="cota" x={g.w - 12} y={g.h - 8} textAnchor="end">SONDEO 5 S</text>
@@ -155,7 +126,7 @@ function Nucleo({ conexiones, sel, elegir, modo, ahora }: { conexiones: Conexion
 
         {lista.map((c) => {
           const n = g.nodos[c.canal];
-          const etiqueta = ETIQUETA[c.estado];
+          const etiqueta = c.detalle ?? ETIQUETA[c.estado];
           return (
             <g key={c.canal} className={`nodo ${c.estado}${sel === c.canal ? ' sel' : ''}`} transform={`translate(${r1(n.x - g.nw / 2)} ${r1(n.y - g.nh / 2)})`}
               role="button" tabIndex={0} aria-label={`${c.nombre}: ${etiqueta}`} aria-pressed={sel === c.canal}
@@ -163,7 +134,7 @@ function Nucleo({ conexiones, sel, elegir, modo, ahora }: { conexiones: Conexion
               <polygon className="cuerpo" points={forma} stroke={COLOR[c.estado]} />
               <polygon className="bisel" points={bisel} />
               <rect className="luz" x="14" y="14" width="8" height="8" transform="rotate(45 18 18)" fill={COLOR[c.estado]} filter="url(#halo)" />
-              <text className="nombre" x="31" y="23">{NOMBRE_CORTO[c.canal] ?? c.nombre}</text>
+              <text className="nombre" x="31" y="23">{c.nombre}</text>
               <text className="estado" x="15" y={g.nh - 12} fill={COLOR[c.estado]}>{etiqueta}</text>
               {c.eventos > 0 && etiqueta.length <= 9 && <text className="estado" x={g.nw - 16} y={g.nh - 12} textAnchor="end" fill="var(--cian-2)">{c.eventos} ev</text>}
             </g>
@@ -235,7 +206,6 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
 
   const siguiente = e.plazos.find((p) => new Date(p.fecha).getTime() > ahora);
   const cuenta = partes(siguiente ? new Date(siguiente.fecha).getTime() - ahora : 0);
-  const elegido = e.conexiones.find((c) => c.canal === sel);
   const k = e.kpis;
 
   // El Observador se despierta cuando alguien mira el panel y la última lectura es vieja. El servidor impone el intervalo.
@@ -263,11 +233,19 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
   }
 
   const maxEmbudo = Math.max(1, ...e.embudo.map((x) => x.n));
-  const ind = (sigla: string) => e.indicadores.find((x) => x.sigla === sigla);
-  const pctDe = (sigla: string) => ind(sigla)?.valor ?? null;
-  const enLinea = e.conexiones.filter((c) => c.estado === 'conectado' || c.estado === 'sesion_agente').length;
-  const p95 = ind('τ p95')?.valor ?? null;
-  const eventos24 = e.horas.reduce((s, n) => s + n, 0);
+  const nodos: Conexion[] = TEMAS_NUCLEO.map((t, i) => {
+    const n = e.temas.find((x) => x.tema === t)?.n ?? 0;
+    return { canal: ORDEN[i], nombre: t, via: '', estado: n > 0 ? 'conectado' : 'apagado', cuenta: null, detalle: n === 1 ? '1 NOTICIA' : `${n} NOTICIAS`, eventos: 0 };
+  });
+  const temaSel = sel ? TEMAS_NUCLEO[ORDEN.indexOf(sel)] ?? null : null;
+  const delTema = (x: { tema: string | null }) => !temaSel || (x.tema ?? 'General') === temaSel;
+  const oficiales = e.novedades.items.filter((x) => x.tipo === 'oficial' && delTema(x)).slice(0, 6);
+  const medios = e.novedades.items.filter((x) => x.tipo === 'medios' && delTema(x)).slice(0, 6);
+  const noticia = (x: EstadoVivo['novedades']['items'][number]) => (
+    <a key={x.id} className={`nov ${x.tipo === 'oficial' ? 'oficial' : 'medios'}`} href={x.url} target="_blank" rel="noopener noreferrer">
+      <span>{x.titulo}</span><small>{x.tema ?? 'General'} · {dia.format(new Date(x.detectado))}</small>
+    </a>
+  );
   const totalBandeja = e.bandeja.afiliados + e.bandeja.piezas + e.bandeja.correos;
   const cifra = (rotulo: string, valor: string | number, barra: number | null, clase = '', pie = '') => (
     <div className={`kpi ${clase}`}><span>{rotulo}</span><b>{valor}</b>{barra !== null && <i className="barra-kpi"><i style={{ width: `${Math.max(0, Math.min(100, barra))}%` }} /></i>}{pie && <span className="pie">{pie}</span>}</div>
@@ -275,19 +253,22 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
   return (
     <div className="mc">
       <section className="a-kpi kpis" aria-label="Cifras clave">
-        {cifra('Conexiones en línea', `${enLinea}/${e.conexiones.length}`, (enLinea / Math.max(1, e.conexiones.length)) * 100)}
+        {cifra('Novedades · 24 h', e.novedades.h24, null, '', `${e.novedades.oficiales} oficiales en total`)}
+        {cifra('Tema principal', e.temas[0]?.tema ?? '—', null, '', e.temas[0] ? `${e.temas[0].n} noticias en 7 días` : 'sin noticias leídas')}
+        {cifra('En los medios', e.novedades.medios, null, '', 'titulares sin verificar')}
+        {cifra('Programa 2026', MEDIDAS_PROGRAMA, null, '', `medidas en ${TEMAS.length} temas`)}
+        {cifra('Próximo plazo', siguiente ? `${cuenta.d} d` : '—', null, '', siguiente ? siguiente.nombre : 'sin plazos')}
         {cifra('Miembros', k.personas, null, '', `+${k.altas7d} en 7 días`)}
-        {cifra('Por decidir', totalBandeja, null, totalBandeja ? 'alerta' : '', totalBandeja ? 'esperan a una persona' : 'bandeja al día')}
-        {cifra('Verificación IVD', pctDe('IVD') === null ? '—' : `${pctDe('IVD')} %`, pctDe('IVD'), '', pctDe('IVD') === null ? 'sin datos' : '')}
-        {cifra('Vigencia VIR', pctDe('VIR') === null ? '—' : `${pctDe('VIR')} %`, pctDe('VIR'), '', pctDe('VIR') === null ? 'sin datos' : '')}
-        {cifra('Fuentes CF', pctDe('CF') === null ? '—' : `${pctDe('CF')} %`, pctDe('CF'), '', pctDe('CF') === null ? 'sin datos' : '')}
-        {cifra('Latencia p95', p95 === null ? '—' : `${p95} ms`, null, '', p95 === null ? 'sin datos' : `${e.latencias.length} mediciones`)}
-        {cifra('Eventos 24 h', eventos24, null, '', `${e.pulso.total} en 10 min`)}
+        {cifra('Por decidir', totalBandeja, null, '', totalBandeja ? 'esperan a una persona' : 'nada pendiente')}
+        {cifra('Última lectura', e.novedades.ultima ? hora.format(new Date(e.novedades.ultima)) : '—', null, '', e.novedades.ok === false ? 'no se pudo leer pp.es' : 'AG-02 · Observador')}
       </section>
 
       <div className="a-izq columna">
-        <section className="panel"><div className="panel-cab"><h3>Actividad 24 h</h3><span className="meta">{eventos24} eventos</span></div>
-          <div className="panel-cuerpo"><Barras horas={e.horas} /><div className="eje"><span>hace 24 h</span><span>ahora</span></div></div></section>
+        <section className="panel"><div className="panel-cab"><h3>Noticias del partido</h3><span className="meta">{temaSel ?? 'pp.es'}</span></div>
+          <div className="panel-cuerpo nov-col">
+            {!oficiales.length && <p className="tenue">{temaSel ? 'Sin noticias de este tema.' : e.novedades.ok === false ? 'No se pudo leer pp.es en la última pasada.' : 'Sin datos: el Observador aún no ha leído.'}</p>}
+            {oficiales.map(noticia)}
+          </div></section>
         <section className="panel"><div className="panel-cab"><h3>Bandeja de decisiones</h3><span className="meta">{totalBandeja}</span></div>
           <div className="panel-cuerpo">
             <div className="tramos" role="img" aria-label={`Miembros ${e.bandeja.afiliados}, piezas ${e.bandeja.piezas}, correos ${e.bandeja.correos}`}>
@@ -310,27 +291,30 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
       </div>
 
       <section className="panel a-nucleo">
-        <div className="panel-cab"><h3>Núcleo de conexiones</h3><span className={`meta ${senal && flujoVivo ? '' : 'c-caducada'}`} aria-live="polite">{aviso || (senal && flujoVivo ? '● EN VIVO · SSE' : senal ? '● RECONECTANDO' : '● SIN SEÑAL')}</span></div>
-        <div className="panel-cuerpo sin nucleo-marco"><Nucleo conexiones={e.conexiones} sel={sel} elegir={(c) => setSel(sel === c ? null : c)} modo={e.modo} ahora={e.ahora} /></div>
-        {elegido && (
-          <div className="detalle-nodo" aria-live="polite">
-            <div className="linea"><b>{elegido.nombre}</b><span className={`chip c-${elegido.estado}`}>{ETIQUETA[elegido.estado]}</span><span className="tenue mono">{elegido.via}</span></div>
-            {elegido.detalle && <span>{elegido.detalle}</span>}
-            <span className="tenue">{elegido.cuenta ? `${elegido.cuenta} · ` : ''}{elegido.eventos} eventos en 10 min · <Link href={`/consola/${DESTINO[elegido.canal]}`}>Abrir sección</Link></span>
-          </div>
-        )}
-        <div className="nucleo-pie">
-          {(['conectado', 'sesion_agente', 'pendiente', 'apagado', 'caducada'] as const).map((s) => (
-            <span key={s} className={`punto c-${s}`}><i />{s === 'caducada' ? 'Error' : ETIQUETA[s].charAt(0) + ETIQUETA[s].slice(1).toLowerCase()}</span>
-          ))}
+        <div className="panel-cab"><h3>Núcleo informativo</h3><span className={`meta ${senal && flujoVivo ? '' : 'c-caducada'}`} aria-live="polite">{aviso || (senal && flujoVivo ? '● EN VIVO · SSE' : senal ? '● RECONECTANDO' : '● SIN SEÑAL')}</span></div>
+        <div className="panel-cuerpo sin nucleo-marco"><Nucleo conexiones={nodos} sel={sel} elegir={(c) => setSel(sel === c ? null : c)} modo={e.modo} ahora={e.ahora} /></div>
+        <div className="detalle-nodo" aria-live="polite">
+          {temaSel
+            ? <span><b>{temaSel}</b> · las noticias de los lados muestran solo este tema. Toca otra vez para verlo todo.</span>
+            : <span className="tenue">Toca un tema para filtrar las noticias. La orbe reacciona cuando el Observador lee una fuente o PEPE responde.</span>}
         </div>
       </section>
 
       <div className="a-der columna">
-        <section className="panel"><div className="panel-cab"><h3>Indicadores</h3><span className="meta"><Link href="/consola/observatorio">Observatorio</Link></span></div>
-          <div className="panel-cuerpo"><div className="anillos">{['CF', 'IVD', 'VIR', 'TSR'].map((s) => ind(s)).filter((x): x is Kpi => !!x).map((x) => <Anillo key={x.sigla} k={x} />)}</div></div></section>
-        <section className="panel"><div className="panel-cab"><h3>Latencia de PEPE</h3><span className="meta">{p95 === null ? 'sin datos' : `p95 ${p95} ms`}</span></div>
-          <div className="panel-cuerpo"><Chispa valores={e.latencias} /></div></section>
+        <section className="panel"><div className="panel-cab"><h3>Lo más importante hoy</h3><span className="meta">{e.informe ? `IA · ${e.informe.modelo}` : 'IA'}</span></div>
+          <div className="panel-cuerpo nov-col">
+            {e.informe
+              ? <>
+                  {e.informe.puntos.map((x) => <a key={x.url} className="nov resumen" href={x.url} target="_blank" rel="noopener noreferrer"><span>{x.porque}</span><small>{x.titulo}</small></a>)}
+                  <p className="tenue">Resumen hecho con IA sobre los titulares leídos el {dia.format(new Date(e.informe.creado))}. Sin verificar: abre cada enlace.</p>
+                </>
+              : <p className="tenue">{e.modeloListo ? 'El resumen se redacta en la próxima lectura con noticias.' : 'Sin modelo conectado: falta la clave del modelo en Vercel. Mientras tanto ves los titulares tal cual.'}</p>}
+          </div></section>
+        <section className="panel"><div className="panel-cab"><h3>En los medios</h3><span className="meta">sin verificar</span></div>
+          <div className="panel-cuerpo nov-col">
+            {!medios.length && <p className="tenue">Sin datos.</p>}
+            {medios.slice(0, 4).map(noticia)}
+          </div></section>
         <section className="panel">
           <div className="panel-cab"><h3>Cuenta atrás</h3><span className="meta">{siguiente ? siguiente.nombre : 'Sin plazos'}</span></div>
           <div className="panel-cuerpo">
@@ -347,43 +331,12 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
         </section>
       </div>
 
-      <section className="panel a-nov">
-        <div className="panel-cab"><h3>Novedades del Partido Popular</h3>
-          <span className={`meta ${e.novedades.ok === false ? 'c-caducada' : ''}`}>
-            {e.novedades.ultima ? `AG-02 · leído ${hora.format(new Date(e.novedades.ultima))} · ${e.novedades.detalle}` : 'AG-02 · sin lecturas todavía'}
-          </span>
-        </div>
-        <div className="panel-cuerpo par">
-          {(['oficial', 'medios'] as const).map((tipo) => {
-            const lista = e.novedades.items.filter((x) => x.tipo === tipo);
-            return (
-              <div key={tipo} className="nov-col">
-                <div className="nov-cab"><b>{tipo === 'oficial' ? 'Fuente oficial · pp.es' : 'Medios · titulares sin verificar'}</b><span className="mono">{tipo === 'oficial' ? e.novedades.oficiales : e.novedades.medios}</span></div>
-                {!lista.length && <p className="tenue">Sin datos.</p>}
-                {lista.map((x) => (
-                  <a key={x.id} className={`nov ${tipo}`} href={x.url} target="_blank" rel="noopener noreferrer">
-                    <span>{x.titulo}</span>
-                    <small>{x.tema ?? 'General'} · {dia.format(new Date(x.detectado))}</small>
-                  </a>
-                ))}
-              </div>
-            );
-          })}
-        </div>
-      </section>
 
       <div className="a-pie par">
         <section className="panel">
-          <div className="panel-cab"><h3>Actividad</h3><span className="meta">{e.pulso.total} eventos / 10 min</span></div>
-          <div className="panel-cuerpo sin desliza">
-            <table className="tabla">
-              <thead><tr><th className="num">N</th><th>Actor</th><th>Acción</th><th>Objeto</th><th className="num">Hora</th></tr></thead>
-              <tbody>
-                {e.actividad.slice(0, 6).map((a, i) => (
-                  <tr key={a.id} className={i === 0 ? 'activa' : ''}><td className="num">{a.id}</td><td>{a.actor}</td><td>{a.accion}</td><td>{a.objeto}</td><td className="num">{hora.format(new Date(a.creada))}</td></tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="panel-cab"><h3>Programa 2026 por temas</h3><span className="meta"><Link href="/programa">Ver todo</Link></span></div>
+          <div className="panel-cuerpo temas-rejilla">
+            {TEMAS.map((t) => <Link key={t.id} href={`/programa#${t.id}`} className="tema-ficha"><b>{t.titulo}</b><span>{t.medidas.length} {t.medidas.length === 1 ? 'medida' : 'medidas'}</span></Link>)}
           </div>
         </section>
         <section className="panel">

@@ -289,6 +289,12 @@ CREATE TABLE lecturas_fuente (
   ms integer NOT NULL,
   creada timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE informes_ia (
+  id serial PRIMARY KEY,
+  modelo text NOT NULL,
+  puntos jsonb NOT NULL,
+  creado timestamptz NOT NULL DEFAULT now()
+);
 ` + sqlFichasPrograma(),
   },
 ];

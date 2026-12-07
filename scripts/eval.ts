@@ -5,7 +5,7 @@ import { puedoVotar } from '../src/lib/voto';
 import { decidir, evaluarHook, generarGuion, puntuar, revisarLimites, type PatronId } from '../src/lib/estudio';
 import { FICHAS, OPORTUNIDADES } from '../src/lib/semilla';
 import { manifiesto } from '../src/lib/orb-events';
-import { leerActualidadPP, leerRss, temaDe } from '../src/lib/observador';
+import { leerActualidadPP, leerInforme, leerRss, temaDe } from '../src/lib/observador';
 import { ENLACES_OFICIALES, PROGRAMA, TEMAS, sqlFichasPrograma } from '../src/lib/programa';
 import { GRUPOS, SECCIONES } from '../src/lib/secciones';
 
@@ -115,6 +115,19 @@ const informe = (nombre: string, total: number, malos: string[]) => {
   const enMenu = GRUPOS.flatMap((g) => g.codigos);
   for (const s of SECCIONES) if (enMenu.filter((c) => c === s.codigo).length !== 1) malos.push(`la sección ${s.codigo} no está exactamente una vez en el menú`);
   informe('programa y menú', TEMAS.length + SECCIONES.length + 4, malos);
+}
+
+// 9 · Resumen con modelo: la respuesta del modelo es dato. Solo valen índices de la lista y una frase en texto plano.
+{
+  const items = [{ titulo: 'Titular uno', url: 'https://www.pp.es/actualidad/articulos/uno/' }, { titulo: 'Titular dos', url: 'https://www.pp.es/actualidad/articulos/dos/' }];
+  const malos: string[] = [];
+  const bien = leerInforme('Aquí va: [{"i":1,"porque":"El partido anuncia una reforma de vivienda."},{"i":0,"porque":"Se convoca la sesión de investidura."}]', items);
+  if (bien.length !== 2 || bien[0].url !== items[1].url || bien[0].titulo !== 'Titular dos') malos.push('no respeta el orden o los datos de la base');
+  const sucio = leerInforme('[{"i":0,"porque":"<script>x</script> mira https://malo.example/ya esto es importante","url":"https://malo.example"},{"i":7,"porque":"índice que no existe en la lista"},{"i":0,"porque":"repetido con el mismo índice"}]', items);
+  if (sucio.length !== 1 || /<|https?:/.test(sucio[0].porque) || sucio[0].url !== items[0].url) malos.push('deja pasar HTML, enlaces o índices inventados');
+  if (leerInforme('no es json', items).length !== 0 || leerInforme('{"i":0}', items).length !== 0) malos.push('acepta una respuesta que no es una lista');
+  if (leerInforme(JSON.stringify(Array.from({ length: 9 }, () => ({ i: 0, porque: 'frase suficientemente larga' }))), items).length !== 1) malos.push('no deduplica');
+  informe('resumen con modelo', 4, malos);
 }
 
 if (fallos) { console.error(`\n${fallos} evaluaciones fallan.`); process.exit(1); }
