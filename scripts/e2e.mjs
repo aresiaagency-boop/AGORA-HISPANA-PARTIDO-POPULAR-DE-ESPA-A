@@ -129,6 +129,11 @@ ok((await fetch(`${B}/privacidad`)).status === 200, 'la privacidad se lee sin se
   ok((await fetch(`${B}/consola/programa`, { headers: cab() })).status === 200, 'pantalla programa');
 }
 
+for (const cabeceras of [{}, { RSC: '1' }, { RSC: '1', 'Next-Router-State-Tree': encodeURIComponent(JSON.stringify(['', { children: ['consola', { children: ['afiliados', { children: ['__PAGE__', {}] }] }] }, null, null, true])) }]) {
+  const r = await fetch(`${B}/consola/afiliados`, { redirect: 'manual', headers: cabeceras });
+  const cuerpo = await r.text();
+  ok(!/@agora\.invalid|Ana Prueba|demo\d@/.test(cuerpo) && r.status !== 200, `la consola no entrega datos sin sesión (${Object.keys(cabeceras).join('+') || 'navegador'})`, `${r.status} · ${cuerpo.length} bytes`);
+}
 ok((await op('05.07')).resultado?.estado === 'retirados', 'el owner retira los perfiles de prueba');
 
 console.log(fallos ? `\n${fallos} comprobaciones fallan.` : '\nTodas las comprobaciones pasan.');

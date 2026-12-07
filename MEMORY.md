@@ -105,3 +105,9 @@ Construida la beta completa: consola con 21 secciones, Mission Control en vivo c
 - El modo lo enciende el owner en Vercel (`AGORA_MODO=comunidad`). El agente no lo cambia.
 - La sesión no puede subir a `main` ni pulsar confirmaciones de fusión o de publicación: el modo de seguridad lo bloquea. Se abre solicitud y fusiona el owner.
 - 48 comprobaciones e2e en demo y 9 de humo en comunidad (`scripts/e2e-comunidad.mjs`, sin base de datos).
+
+### Fuga de la consola (7 de diciembre, noche) — URGENTE
+- El Verifier encontró que `/consola/*` devolvía el contenido de la página sin sesión (cuerpo del 307 y petición RSC): la guarda estaba solo en el layout. Existe desde la primera beta; producción lo tiene hasta que se fusione el arreglo.
+- Arreglo: `exigirEquipo()` en cada página de la consola. Tres comprobaciones nuevas en e2e (51 en total). Lección: un layout de Next no protege a sus páginas; mirar siempre el cuerpo, no solo el código de estado.
+- Modo comunidad: tercera verificación NO apta. Corregido después: fuga, rótulo cortado en móvil, registro sin responsable designado, línea de identidad en el correo, PEPE cerrado a anónimos y pendientes, 05.07 limitado a la semilla.
+- Sin corregir: actos ficticios de la semilla visibles fuera de demo, comunidad sobre base sin sembrar (falta `conexiones`), rótulo en /baja y 404, tres textos que dicen «oficial» en comunidad. No activar `comunidad` hasta otra verificación.

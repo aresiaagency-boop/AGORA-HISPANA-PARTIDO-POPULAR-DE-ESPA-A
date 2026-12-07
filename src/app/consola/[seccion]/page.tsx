@@ -1,3 +1,4 @@
+import { exigirEquipo } from '@/lib/guardias';
 import { notFound } from 'next/navigation';
 import { porSlug } from '@/lib/secciones';
 import { INFO } from '@/lib/info';
@@ -12,6 +13,8 @@ export async function generateMetadata({ params }: { params: Promise<{ seccion: 
 }
 
 export default async function Pagina({ params }: { params: Promise<{ seccion: string }> }) {
+  // La guarda del layout no basta: Next pinta página y layout por separado, y la página salía en el cuerpo sin sesión.
+  await exigirEquipo();
   const s = porSlug((await params).seccion);
   if (!s || !s.slug) notFound();
   const Vista = VISTAS[s.slug];

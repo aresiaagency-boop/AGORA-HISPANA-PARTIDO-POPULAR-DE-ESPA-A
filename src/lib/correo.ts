@@ -1,7 +1,7 @@
 // HERMES: envío por la API de Gmail con el token cifrado de la conexión.
 import { q, uno } from './db';
 import { cifradoListo, descifrar, firmaBaja } from './auth';
-import { ORIGEN, MARCA, RESPONSABLE } from './modo';
+import { ORIGEN, MARCA, RESPONSABLE, ROTULO } from './modo';
 
 export const listaPrueba = () =>
   (process.env.CORREO_LISTA_PRUEBA ?? '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
@@ -29,7 +29,7 @@ export const gmailConectado = async () => (await tokenAcceso()) !== null;
 export const enlaceBaja = (email: string) => `${ORIGEN}/baja?e=${encodeURIComponent(email)}&t=${firmaBaja(email)}`;
 
 const pie = (email: string) =>
-  `\n\n—\n${MARCA}. Responsable: ${RESPONSABLE}.\nRecibes este correo porque diste tu consentimiento. Baja en un clic: ${enlaceBaja(email)}`;
+  `\n\n—\n${MARCA}.${ROTULO ? ` ${ROTULO}.` : ''} Responsable: ${RESPONSABLE}.\nRecibes este correo porque diste tu consentimiento. Baja en un clic: ${enlaceBaja(email)}`;
 
 export async function enviarGmail(para: string, asunto: string, cuerpo: string): Promise<{ ok: boolean; detalle: string }> {
   const token = await tokenAcceso();

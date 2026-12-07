@@ -471,3 +471,7 @@ h3 { animation: encender 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .a-izq .nov-col, .a-der .nov-col { max-height: 296px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .a-izq .nov-col, .a-der .nov-col { display: flex; flex-direction: column; }
 .nov-col > * { flex: none; }
+
+/* La línea de identidad (demo o comunidad independiente) se lee entera en cualquier ancho. */
+.rotulo { white-space: normal; overflow: visible; text-overflow: clip; max-width: 100%; height: auto; line-height: 1.3; text-align: left; }
+@media (max-width: 640px) { .rotulo { flex: 1 0 100%; order: 9; } }

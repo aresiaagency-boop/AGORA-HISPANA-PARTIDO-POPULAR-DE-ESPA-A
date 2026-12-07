@@ -10,6 +10,7 @@ import { PAISES_HISPANOAMERICANOS } from '@/lib/voto';
 
 export async function POST(req: Request) {
   if (!mismoOrigen(req)) return json({ error: 'Origen no permitido.' }, 403);
+  if (!esDemo && !process.env.RESPONSABLE_TRATAMIENTO) return json({ error: 'El registro se abrirá cuando esté designado el responsable de los datos.' }, 503);
   const s = await sesion();
   if (!s || !puedeVerPublico(s)) return json({ error: 'Identifícate con Google para continuar.' }, 401);
   const p = (await req.json().catch(() => ({}))) as Record<string, any>;
