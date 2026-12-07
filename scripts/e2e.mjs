@@ -129,5 +129,7 @@ ok((await fetch(`${B}/privacidad`)).status === 200, 'la privacidad se lee sin se
   ok((await fetch(`${B}/consola/programa`, { headers: cab() })).status === 200, 'pantalla programa');
 }
 
+ok((await op('05.07')).resultado?.estado === 'retirados', 'el owner retira los perfiles de prueba');
+
 console.log(fallos ? `\n${fallos} comprobaciones fallan.` : '\nTodas las comprobaciones pasan.');
 process.exit(fallos ? 1 : 0);

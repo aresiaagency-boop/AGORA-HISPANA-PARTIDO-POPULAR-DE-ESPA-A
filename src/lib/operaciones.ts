@@ -278,4 +278,18 @@ export const MANEJADORES: Record<string, Manejador> = {
   }),
 
   '23.01': async (_p, ctx) => observar(ctx.actor, true),
+
+  // Al salir de demo, el owner retira los perfiles de la semilla. Solo toca filas marcadas es_demo.
+  '05.07': async (_p, ctx) => {
+    exigir(ctx.rol === 'owner', 'Solo el owner puede retirar los perfiles de prueba.');
+    const ids = (await q<{ id: string }>('SELECT id FROM personas WHERE es_demo')).map((x) => x.id);
+    for (const id of ids) {
+      await q('UPDATE personas SET invitado_por = NULL WHERE invitado_por = $1', [id]);
+      await q('DELETE FROM consentimientos WHERE persona_id = $1', [id]);
+      await q('DELETE FROM firmas WHERE persona_id = $1', [id]);
+      await q('DELETE FROM personas WHERE id = $1', [id]);
+    }
+    await auditar(ctx.actor, 'retirar-prueba', 'comunidad', { perfiles: ids.length });
+    return { estado: 'retirados', perfiles: ids.length };
+  },
 };

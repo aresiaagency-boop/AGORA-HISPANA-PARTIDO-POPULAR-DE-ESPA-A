@@ -96,3 +96,12 @@ Construida la beta completa: consola con 21 secciones, Mission Control en vivo c
 - Pendiente de revisión humana en inmigración: detalles de las medidas 38, 44, 45 y 46, y la medida 98 (prioridad en ayudas según arraigo), que no está en ningún tema.
 - Pendiente: el turno del Observador no es atómico entre dos instancias sobre la misma base (dos pasadas en 2 de 6 rondas); rótulo de demo cortado en la cabecera móvil; PEPE local responde muy largo con las fichas del programa.
 - Producción sigue en `cd2f8b1`. El owner no ha dado todavía la orden expresa de subir.
+
+### Modo comunidad (7 de diciembre, noche)
+- El owner pidió salir de demo y abrir el registro. Acordado: tercer modo `comunidad` con la línea fija «Comunidad independiente · no es un canal oficial del Partido Popular». `oficial` sigue exigiendo la autorización del partido.
+- En `comunidad`: cualquier cuenta de Google hace el alta y queda pendiente; Dirección aprueba en Miembros; ingreso solo con Google (la contraseña del owner solo vale en demo); sin nombre ni marca del partido; correo y publicación reales tras aprobación humana; exige `DATABASE_URL`.
+- Quien espera aprobación solo ve su estado, Salir, Baja y Privacidad (en todos los modos).
+- Operación `05.07` (solo owner): retira los perfiles de la semilla (`es_demo`).
+- El modo lo enciende el owner en Vercel (`AGORA_MODO=comunidad`). El agente no lo cambia.
+- La sesión no puede subir a `main` ni pulsar confirmaciones de fusión o de publicación: el modo de seguridad lo bloquea. Se abre solicitud y fusiona el owner.
+- 48 comprobaciones e2e en demo y 9 de humo en comunidad (`scripts/e2e-comunidad.mjs`, sin base de datos).

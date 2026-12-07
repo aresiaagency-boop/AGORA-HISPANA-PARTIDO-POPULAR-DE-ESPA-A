@@ -8,6 +8,7 @@ import { manifiesto } from '../src/lib/orb-events';
 import { leerActualidadPP, leerInforme, leerRss, temaDe } from '../src/lib/observador';
 import { ENLACES_OFICIALES, PROGRAMA, TEMAS, sqlFichasPrograma } from '../src/lib/programa';
 import { GRUPOS, SECCIONES } from '../src/lib/secciones';
+import { modoDe, rotuloDe } from '../src/lib/modo';
 
 const lee = <T>(f: string): T[] => readFileSync(new URL(`../eval/${f}.jsonl`, import.meta.url), 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l) as T);
 let fallos = 0;
@@ -132,6 +133,18 @@ const informe = (nombre: string, total: number, malos: string[]) => {
   const dominio = leerInforme('[{"i":1,"porque":"Mira www.malo.example/oferta para saber más de la reforma."}]', items);
   if (dominio.length !== 1 || /malo\.example/.test(dominio[0].porque)) malos.push('deja pasar un dominio sin https');
   informe('resumen con modelo', 6, malos);
+}
+
+// 10 · Modo: lo desconocido es demo; solo el oficial va sin aviso; la comunidad siempre dice que no es un canal oficial.
+{
+  const malos: string[] = [];
+  for (const [v, m] of [[undefined, 'demo'], ['', 'demo'], ['OFICIAL', 'demo'], ['abierto', 'demo'], ['comunidad', 'comunidad'], ['oficial', 'oficial']] as const)
+    if (modoDe(v) !== m) malos.push(`AGORA_MODO=${v} debería ser ${m}`);
+  if (!/no es un canal oficial del Partido Popular/.test(rotuloDe('comunidad') ?? '')) malos.push('la comunidad pierde su aviso de independencia');
+  if (/demo/i.test(rotuloDe('comunidad') ?? '')) malos.push('la comunidad sigue diciendo demo');
+  if (!/no oficial/.test(rotuloDe('demo') ?? '')) malos.push('la demo pierde su rótulo');
+  if (rotuloDe('oficial') !== null) malos.push('el oficial no debería llevar rótulo');
+  informe('modo', 10, malos);
 }
 
 if (fallos) { console.error(`\n${fallos} evaluaciones fallan.`); process.exit(1); }

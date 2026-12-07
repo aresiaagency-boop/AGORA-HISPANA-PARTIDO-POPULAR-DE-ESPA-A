@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { q, uno } from '@/lib/db';
 import { firmaBaja } from '@/lib/auth';
 import { URL_AFILIACION } from '@/lib/programa';
+import { MARCA as MARCA_ESPERA, ROTULO as ROTULO_ESPERA } from '@/lib/modo';
 import { exigirPublico } from '@/lib/guardias';
 import { NOMBRE, ROTULO } from '@/lib/modo';
 import { FINALIDADES } from '@/lib/textos';
@@ -20,6 +21,22 @@ export default async function MiEspacio() {
   if (!s) redirect('/alta');
   const p = await uno('SELECT * FROM personas WHERE email = $1 AND baja IS NULL', [s.email]);
   if (!p) redirect('/alta');
+  // Hasta que Dirección aprueba el perfil, la persona no ve nada más que su estado y cómo darse de baja.
+  if (p.estado !== 'aprobado') return (
+    <main className="publico">
+      <div className="caja panel"><div className="panel-cuerpo">
+        <div className="marca">{MARCA_ESPERA}</div>
+        {ROTULO_ESPERA && <span className="rotulo">{ROTULO_ESPERA}</span>}
+        <h1>{p.estado === 'rechazado' ? 'Tu solicitud no ha sido aprobada' : 'Tu solicitud está en revisión'}</h1>
+        <p className="tenue">{p.estado === 'rechazado' ? 'Dirección ha revisado tu perfil y no lo ha aprobado.' : `Hola, ${p.nombre}. Dirección tiene que aprobar tu perfil antes de que puedas entrar. No hace falta que hagas nada más.`}</p>
+        <div className="linea">
+          <form method="post" action="/api/auth/salir"><button className="boton">Salir</button></form>
+          <a className="boton peligro" href={`/baja?e=${encodeURIComponent(p.email)}&t=${firmaBaja(p.email)}`}>Darme de baja</a>
+          <a className="boton" href="/privacidad">Privacidad</a>
+        </div>
+      </div></div>
+    </main>
+  );
   const [cons, actos, piezas, invitados] = await Promise.all([
     q('SELECT DISTINCT ON (finalidad) finalidad, otorgado FROM consentimientos WHERE persona_id = $1 ORDER BY finalidad, id DESC', [p.id]),
     q('SELECT titulo, municipio, fecha FROM actos ORDER BY fecha LIMIT 3'),

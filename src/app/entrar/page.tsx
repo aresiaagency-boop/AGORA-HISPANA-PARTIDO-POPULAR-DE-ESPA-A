@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { authLista, claveListo, esEquipo, googleListo, sesion } from '@/lib/auth';
-import { NOMBRE, ROTULO } from '@/lib/modo';
+import { NOMBRE, ROTULO, esDemo } from '@/lib/modo';
 import Logo from '@/components/Logo';
 import BarraNav from '@/components/BarraNav';
 import MarcaPartido from '@/components/MarcaPartido';
@@ -14,6 +14,7 @@ const ERRORES: Record<string, string> = {
   google: 'Google no ha confirmado tu identidad. Vuelve a intentarlo.',
   demo: 'La demostración está reservada al equipo y a su lista de prueba. Tu cuenta no figura.',
   origen: 'La petición no venía de esta aplicación.',
+  'solo-google': 'El acceso es solo con Google.',
 };
 
 export default async function Entrar({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -26,7 +27,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
           <BarraNav salir={false} />
           <div className="linea" style={{ justifyContent: 'space-between' }}><div className="marca"><Logo />{NOMBRE}</div><MarcaPartido /></div>
           {ROTULO && <span className="rotulo">{ROTULO}</span>}
-          <h1>Acceso del equipo</h1>
+          <h1>{esDemo ? 'Acceso del equipo' : 'Acceso de Dirección'}</h1>
           {error && <p className="nota error" role="alert">{ERRORES[error] ?? 'No se ha podido entrar.'}</p>}
           {!authLista() && <p className="nota aviso">Falta la variable AUTH_SECRET. Sin ella no puede entrar nadie: no hay secreto por defecto.</p>}
           {googleListo() ? (
@@ -34,7 +35,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
           ) : (
             <p className="nota">El acceso con Google se activa al configurar GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET.</p>
           )}
-          {claveListo() && (
+          {esDemo && claveListo() && (
             <>
               <div className="separador">o con la cuenta del owner</div>
               <form method="post" action="/api/auth/entrar" className="pila">
