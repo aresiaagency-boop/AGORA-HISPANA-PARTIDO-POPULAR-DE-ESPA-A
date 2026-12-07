@@ -20,9 +20,8 @@ export default async function MiEspacio() {
   if (!s) redirect('/alta');
   const p = await uno('SELECT * FROM personas WHERE email = $1 AND baja IS NULL', [s.email]);
   if (!p) redirect('/alta');
-  const [cons, firma, actos, piezas, invitados] = await Promise.all([
+  const [cons, actos, piezas, invitados] = await Promise.all([
     q('SELECT DISTINCT ON (finalidad) finalidad, otorgado FROM consentimientos WHERE persona_id = $1 ORDER BY finalidad, id DESC', [p.id]),
-    uno('SELECT id, creada FROM firmas WHERE persona_id = $1 ORDER BY creada DESC LIMIT 1', [p.id]),
     q('SELECT titulo, municipio, fecha FROM actos ORDER BY fecha LIMIT 3'),
     q(`SELECT titulo FROM piezas WHERE estado IN ('publicada_simulada','en_publicacion') ORDER BY id DESC LIMIT 3`),
     uno('SELECT count(*)::int AS n FROM personas WHERE invitado_por = $1', [p.id]),

@@ -158,7 +158,7 @@ export async function estadoVivo(): Promise<EstadoVivo> {
     modeloListo: modeloListo(),
     indicadores: await indicadores(),
     horas: await porHora(),
-    latencias: (await q<{ ms: number }>('SELECT ms FROM agent_executions ORDER BY id DESC LIMIT 24')).map((x) => x.ms).reverse(),
+    latencias: (await q<{ ms: number }>(`SELECT ms FROM agent_executions WHERE agent_id = 'AG-01' ORDER BY id DESC LIMIT 24`)).map((x) => x.ms).reverse(),
     bandeja: { afiliados: nuevos.length, piezas: piezas.length, correos: correos.length },
     plazos: [
       { nombre: 'Elecciones generales', fecha: `${ELECCIONES.generales}T09:00:00+01:00` },

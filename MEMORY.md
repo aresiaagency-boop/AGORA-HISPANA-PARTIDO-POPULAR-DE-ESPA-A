@@ -82,3 +82,9 @@ Construida la beta completa: consola con 21 secciones, Mission Control en vivo c
 - En la vista previa de Vercel cada función tiene su propia base en memoria: lo que escribe el Observador no lo ve `/api/v1/estado`. Para ver noticias en staging hace falta `DATABASE_URL_STAGING`.
 - Desde Vercel el Observador sí lee: pp.es 6 titulares, medios 40.
 - Dirección quiere «conversión sutil» con LLM. No se construye: la persuasión es abierta (programa con fuente, invitación al canal oficial) y PEPE no orienta el voto.
+
+### Lecciones de la verificación del 7 de diciembre
+- Pedir a un modelo «¿es correcto?» valida frases ciertas pero incompletas. Para contenido político hay que pedir «todas las cláusulas, también las restrictivas» y contar las medidas del bloque.
+- Maker y Verifier compartieron directorio y puerto y se pisaron. El Verifier va en worktree propio y puerto distinto.
+- `ON CONFLICT DO NOTHING` en la 004: una vez aplicada en producción, corregir una ficha del programa exige migración nueva.
+- 47 comprobaciones e2e; evaluaciones: voto 16, hooks 8, límites 13, ranking 5, guiones 3, orbe 16, observador 10, programa y menú 41, resumen con modelo 4.

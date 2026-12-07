@@ -17,7 +17,7 @@ export async function kpis(): Promise<Kpi[]> {
   const vigentes = fichas.filter((f) => new Date(f.revisada).getTime() > hace90).length;
   const solicitudes = await cuenta('SELECT count(*)::int AS n FROM propuestas');
   const resueltas = await cuenta(`SELECT count(*)::int AS n FROM propuestas WHERE estado = 'resuelta'`);
-  const ms = (await q<{ ms: number }>('SELECT ms FROM agent_executions ORDER BY ms')).map((x) => x.ms);
+  const ms = (await q<{ ms: number }>(`SELECT ms FROM agent_executions WHERE agent_id = 'AG-01' ORDER BY ms`)).map((x) => x.ms);
   const p95 = ms.length ? ms[Math.min(ms.length - 1, Math.ceil(ms.length * 0.95) - 1)] : null;
   const conCoste = await q<{ c: number }>('SELECT coste_microeur AS c FROM agent_executions WHERE coste_microeur IS NOT NULL');
 

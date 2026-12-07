@@ -10,9 +10,11 @@ https://programaelectoralpp.com/ (PDF: `/programa-electoral.pdf`). La afiliació
 
 ## Programa por temas (`src/lib/programa.ts`)
 
-- 12 temas y 46 medidas, cada una resumida con palabras propias y citada por su número.
+- 12 temas y 54 medidas, cada una resumida con palabras propias y citada por su número.
 - Las páginas del PDF no se citan: la extracción automática solo las daba aproximadas en la segunda mitad.
-- Método: una lectura del PDF oficial y una segunda pasada independiente que contrastó las 46 afirmaciones contra el texto.
+- Método: una lectura del PDF oficial y una segunda pasada que contrastó las afirmaciones contra el texto. Esa pasada dio por buenas frases
+  ciertas pero incompletas; el Verifier detectó que inmigración omitía las medidas 36–39 y 43–46 y varias condiciones. Corregido con una tercera
+  lectura que pidió todas las cláusulas de las medidas 35–46 y 140–143. El resto de temas son una selección, no el bloque entero.
   Las dos se hicieron sobre la copia del 6 de diciembre de 2026. **Falta la revisión de una persona** antes del modo oficial.
 - Todo se etiqueta «Propuesta del programa». Cada tema enlaza la fuente institucional donde se comprueba qué rige hoy.
 - Inmigración y nacionalidad van completas: visado por puntos y homologación más rápida, pero también fin de las
@@ -70,3 +72,16 @@ atrás de plazos, el programa por temas y PEPE. Las conexiones siguen en Configu
 `ANTHROPIC_API_KEY` (por defecto `claude-opus-5-5`) u `OPENAI_API_KEY` (por defecto `gpt-4.1`); `MODELO_ALTO` cambia el modelo.
 El modelo solo elige titulares de la lista y añade una frase; título y enlace salen de la base. Un resumen cada seis horas como mucho.
 Sin clave, el panel dice «Sin modelo conectado» y enseña los titulares. **No comprobado con un modelo real:** no hay clave en el entorno.
+
+## Correcciones tras la verificación (mismo día)
+
+| Fallo del Verifier | Arreglo |
+| --- | --- |
+| Inmigración recortada y condiciones omitidas | Medidas 35–46 y 140–143 completas, con sus condiciones |
+| Veinte llamadas simultáneas eran veinte pasadas del Observador | Cerrojo por instancia y turno reservado en la base antes de leer |
+| Las fichas del programa ganaban a las específicas y contestaban a un saludo | Coincidencia por palabra, dos aciertos mínimos para `prog26-*` y peso doble del título |
+| La latencia de PEPE contaba al Observador | Filtro por `AG-01` en panel y Observatorio |
+| `/privacidad` prometía editar datos y negaba guardar el interés en afiliarse | Texto ajustado a lo que hace el código |
+| Enlaces de RSS de cualquier dominio, redirecciones seguidas, entidades sin decodificar | Solo `news.google.com`, sin seguir redirecciones, entidades decodificadas |
+
+Queda sin resolver: `/privacidad` sin responsable designado ni contacto; la columna «Interés en afiliarse» sigue en la consola con los datos antiguos.

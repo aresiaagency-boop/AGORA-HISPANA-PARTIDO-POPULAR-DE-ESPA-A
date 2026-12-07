@@ -8,10 +8,19 @@ import { modeloListo, pedir } from './modelo';
 export interface Hallazgo { titulo: string; url: string; publicado: string | null }
 interface Fuente { id: string; nombre: string; tipo: 'oficial' | 'medios'; url: string; dominios: string[]; leer: (cuerpo: string) => Hallazgo[] }
 
+const ENTIDADES: Record<string, string> = {
+  nbsp: ' ', quot: '"', apos: "'", lt: '‹', gt: '›', amp: '&', aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ', uuml: 'ü',
+  Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', Ntilde: 'Ñ', iquest: '¿', iexcl: '¡', laquo: '«', raquo: '»', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—', hellip: '…', euro: '€',
+};
+// Los signos de menor y mayor decodificados se cambian por comillas angulares: un titular nunca vuelve a ser una etiqueta.
+const signo = (c: string) => (c === '<' ? '‹' : c === '>' ? '›' : c);
 const limpiar = (s: string) =>
   s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '‹').replace(/&gt;/g, '›').replace(/&amp;/g, '&')
+    .replace(/&#(\d{2,6});/g, (_, n) => signo(String.fromCodePoint(Number(n))))
+    .replace(/&#x([0-9a-f]{2,5});/gi, (_, h) => signo(String.fromCodePoint(parseInt(h, 16))))
+    .replace(/&([a-zA-Z]{2,7});/g, (m, n) => ENTIDADES[n] ?? m)
     .replace(/\s+/g, ' ').trim();
+const enDominio = (url: string, dominios: string[]) => { try { const u = new URL(url); return u.protocol === 'https:' && dominios.includes(u.hostname); } catch { return false; } };
 
 export function leerActualidadPP(html: string): Hallazgo[] {
   const vistos = new Set<string>();
@@ -25,14 +34,14 @@ export function leerActualidadPP(html: string): Hallazgo[] {
   return salida;
 }
 
-export function leerRss(xml: string): Hallazgo[] {
+export function leerRss(xml: string, dominios: string[] = ['news.google.com']): Hallazgo[] {
   const salida: Hallazgo[] = [];
   for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
     const campo = (n: string) => limpiar(m[1].match(new RegExp(`<${n}[^>]*>([\\s\\S]*?)</${n}>`))?.[1] ?? '');
     const url = campo('link');
     const titulo = campo('title');
     const fecha = Date.parse(campo('pubDate'));
-    if (!/^https:\/\//.test(url) || titulo.length < 15) continue;
+    if (!enDominio(url, dominios) || titulo.length < 15) continue;
     salida.push({ titulo: titulo.slice(0, 300), url: url.slice(0, 1000), publicado: Number.isNaN(fecha) ? null : new Date(fecha).toISOString() });
   }
   return salida;
@@ -58,6 +67,8 @@ const TEMAS: [string, RegExp][] = [
   ['Instituciones', /congreso|senado|investidura|gobierno|elecci|constituci|parlament/i],
 ];
 export const temaDe = (titulo: string): string | null => TEMAS.find(([, re]) => re.test(titulo))?.[0] ?? null;
+
+const ENTRE_LECTURAS_MS = 20 * 60_000;
 
 export interface Punto { titulo: string; url: string; porque: string }
 
@@ -100,13 +111,28 @@ async function informar(correlacion: string): Promise<void> {
   await emitir('observador.informar', 'observador', { puntos: puntos.length }, correlacion);
 }
 
-const ENTRE_LECTURAS_MS = 20 * 60_000;
-
 export interface Lectura { fuente: string; ok: boolean; detalle: string; nuevas: number }
 
+let enCurso = false;
+
 export async function observar(actor: string, forzar = false): Promise<{ omitida: boolean; lecturas: Lectura[] }> {
-  const ultima = await uno<{ creada: string }>('SELECT creada FROM lecturas_fuente ORDER BY id DESC LIMIT 1');
-  if (!forzar && ultima && Date.now() - new Date(ultima.creada).getTime() < ENTRE_LECTURAS_MS) return { omitida: true, lecturas: [] };
+  // Una pasada a la vez por instancia, y el turno se reserva en la base ANTES de leer: veinte llamadas simultáneas no son veinte pasadas.
+  if (enCurso) return { omitida: true, lecturas: [] };
+  enCurso = true;
+  try {
+    if (!forzar) {
+      const turno = await uno(
+        `INSERT INTO lecturas_fuente (fuente, ok, detalle, nuevas, ms)
+         SELECT '_turno', true, 'pasada reservada', 0, 0
+         WHERE NOT EXISTS (SELECT 1 FROM lecturas_fuente WHERE creada > now() - interval '${ENTRE_LECTURAS_MS / 60_000} minutes')
+         RETURNING id`);
+      if (!turno) return { omitida: true, lecturas: [] };
+    }
+    return await pasada(actor);
+  } finally { enCurso = false; }
+}
+
+async function pasada(actor: string): Promise<{ omitida: boolean; lecturas: Lectura[] }> {
 
   const correlacion = nuevaCorrelacion();
   const lecturas: Lectura[] = [];
@@ -118,9 +144,9 @@ export async function observar(actor: string, forzar = false): Promise<{ omitida
     try {
       const r = await fetch(f.url, {
         headers: { 'user-agent': 'AgoraHispana-Observador/1.0', accept: 'text/html,application/rss+xml,application/xml' },
-        signal: AbortSignal.timeout(12_000), cache: 'no-store',
+        signal: AbortSignal.timeout(12_000), cache: 'no-store', redirect: 'manual',
       });
-      if (!f.dominios.includes(new URL(r.url).hostname)) detalle = 'La fuente redirigió fuera de la lista de dominios.';
+      if (r.status >= 300 && r.status < 400) detalle = 'La fuente redirige a otra dirección: no se sigue.';
       else if (!r.ok) detalle = `La fuente respondió ${r.status}.`;
       else {
         const hallazgos = f.leer((await r.text()).slice(0, 2_000_000)).slice(0, 40);

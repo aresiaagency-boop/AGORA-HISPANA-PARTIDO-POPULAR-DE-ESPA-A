@@ -113,6 +113,12 @@ ok((await fetch(`${B}/privacidad`)).status === 200, 'la privacidad se lee sin se
   ok(/Medida (<!-- -->)?141/.test(h) && h.includes('afiliado.pp.es'), 'el programa cita medidas y el canal oficial de afiliación');
   const fichas = (await op('01.05', { pregunta: 'nacionalidad Hispanidad requisitos' })).resultado?.fichas ?? [];
   ok(fichas.some((f) => f.id === 'prog26-nacionalidad' && f.etiqueta === 'Propuesta del programa'), 'PEPE encuentra la ficha del programa como propuesta');
+  const ids = async (pregunta) => ((await op('01.05', { pregunta })).resultado?.fichas ?? []).map((f) => f.id);
+  ok((await ids('Hola, buenos días')).length === 0, 'un saludo no devuelve una ficha del programa');
+  ok((await ids('¿Puedo traer a mi familia a España?'))[0] === 'reagrupacion', 'una pregunta concreta sigue llegando a su ficha específica', (await ids('¿Puedo traer a mi familia a España?')).join(','));
+  ok(/Medida (<!-- -->)?43/.test(h) && /Medida (<!-- -->)?46/.test(h) && h.includes('empadronado'), 'inmigración va completa, con sus medidas restrictivas');
+  const rafaga = await Promise.all(Array.from({ length: 12 }, () => fetch(`${B}/api/v1/observador`).then((r) => r.json())));
+  ok(rafaga.filter((r) => r.omitida === false).length <= 1, 'doce llamadas simultáneas sin sesión no son doce pasadas', JSON.stringify(rafaga.map((r) => r.omitida)));
   const alta = await json('/api/v1/alta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nombre: 'Prueba Sin Firma', finalidades: { informacion_civica: true }, interesAfiliacion: true, firmaNombre: 'Prueba Sin Firma', aceptaFirma: true }) });
   ok(alta.status === 200 && !('firma' in (alta.cuerpo ?? {})), 'el alta ya no firma interés en afiliarse', JSON.stringify(alta.cuerpo));
   const obs = await op('23.01');

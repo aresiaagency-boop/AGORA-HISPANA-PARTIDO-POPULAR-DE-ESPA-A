@@ -24,7 +24,7 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 | `npm run build` | Compilación de producción |
 | `npm run check` | typecheck + eval + build. **Obligatorio antes de cada commit** |
 | `npm run n8n` | Regenera el flujo de PEPE (`APP_ORIGEN=https://… npm run n8n`) |
-| `npm run e2e` | 43 comprobaciones de extremo a extremo. Necesita la app recién arrancada |
+| `npm run e2e` | 47 comprobaciones de extremo a extremo. Necesita la app recién arrancada |
 | `node scripts/capturas.mjs` | QA visual con capturas (escritorio, tablet, móvil) |
 
 ## Mapa
@@ -83,6 +83,7 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 - `npm run check` en verde. Los evals nuevos acompañan a cada regla nueva.
 - Si el cambio toca una pantalla: capturas en escritorio (1440×900), tablet (1180×820 y 820×1180) y móvil (390×844), y comparación con `docs/referencias/mission-control.md`.
 - Maker y Verifier son agentes distintos: quien hace el cambio no lo da por bueno. El Verifier arranca la app, ejecuta evals y capturas, y revisa logs.
+- El Verifier trabaja en su propio worktree y en otro puerto: `pkill -f next-server` mata los servidores de todos los agentes del directorio.
 - Trabajo en paralelo: un worktree por agente (`git worktree add ../agora-<tarea> -b <rama>`).
 - Modelo según el trabajo: Fable 5 planifica · Sonnet edita en masa · Haiku puntúa evals · Opus para casos difíciles.
 - Cada sesión termina actualizando `MEMORY.md`.

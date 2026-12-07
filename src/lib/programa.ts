@@ -23,21 +23,29 @@ export interface Tema {
 
 export const TEMAS: Tema[] = [
   {
-    id: 'inmigracion', titulo: 'Inmigración y trabajo', contraste: ['Ministerio de Inclusión, Seguridad Social y Migraciones', 'https://www.inclusion.gob.es/'],
+    id: 'inmigracion', titulo: 'Inmigración y extranjería', contraste: ['Ministerio de Inclusión, Seguridad Social y Migraciones', 'https://www.inclusion.gob.es/'],
     medidas: [
-      [35, 'Una sola autoridad dirigiría la política migratoria y presentaría un informe cada año.'],
-      [40, 'Visado por puntos y dos vías para venir a trabajar a sectores donde falta personal. La homologación de títulos sería más rápida en las profesiones más demandadas, con más garantías.'],
-      [41, 'Cupos anuales por sector, fijados según el paro y la capacidad de acogida.'],
-      [42, 'Sin regularizaciones masivas. El arraigo quedaría para casos individuales y excepcionales.'],
+      [35, 'Una sola autoridad dirigiría la política migratoria y publicaría cada año un informe de sus efectos en empleo, salarios, vivienda, servicios públicos y Seguridad Social.'],
+      [36, 'Más agentes y vigilancia en frontera, con apoyo de las Fuerzas Armadas, Frontex y Europol. El rechazo en frontera se extendería a las entradas a nado en Ceuta y Melilla.'],
+      [37, 'Identificación en un máximo de siete días de quien entre de forma irregular, y tramitación rápida del asilo o de la devolución.'],
+      [38, 'Resolver las solicitudes de asilo pendientes y rechazar con rapidez las infundadas. Repetir una petición sin hechos nuevos no frenaría una expulsión.'],
+      [39, 'Equipos conjuntos contra las redes de tráfico de personas y sanciones más duras para los contratos simulados.'],
+      [40, 'Visado por puntos (formación, experiencia, idioma, integración) y dos vías para trabajar: contrato firmado en origen o visado temporal de búsqueda de empleo. Homologación de títulos más rápida en profesiones demandadas.'],
+      [41, 'Cupos anuales por sector según el paro, las vacantes y la capacidad de acogida. Solo para países que colaboren en los retornos y en el control de la inmigración irregular.'],
+      [42, 'Las regularizaciones masivas quedarían prohibidas por ley. El arraigo sería excepcional e individual, y estar empadronado no bastaría para recibir ayudas económicas no urgentes.'],
+      [43, 'Renovar la residencia temporal exigiría un compromiso de integración: español, Constitución y valores europeos. Se prohibirían el burka y el niqab en espacios públicos.'],
+      [44, 'La expulsión sería la regla para extranjeros condenados por delitos sexuales, de sangre o multirreincidencia, con prohibición de entrada permanente si hay riesgo.'],
+      [45, 'Aplicación del reglamento europeo de retornos, más tiempo máximo en centros de internamiento dentro del límite europeo, y visados y ayudas condicionados a que cada país readmita a sus nacionales.'],
+      [46, 'Menores no acompañados: prioridad al retorno con su familia, determinación de la edad en 72 horas y sanción al fraude de edad. El Estado asumiría la atención inicial.'],
     ],
   },
   {
     id: 'nacionalidad', titulo: 'Nacionalidad española', contraste: ['Boletín Oficial del Estado · Código Civil', 'https://www.boe.es/'],
     medidas: [
-      [140, 'El paso del tiempo dejaría de bastar, casi por sí solo, para obtener la nacionalidad.'],
-      [141, 'Nueva Ley de Nacionalidad con requisitos más exigentes y trato preferente para los países de la Hispanidad.'],
-      [142, 'Pérdida de la nacionalidad tras condena firme por ciertos delitos graves, sin dejar a nadie apátrida.'],
-      [143, 'Los descendientes de exiliados tendrían que acreditar esa condición para obtenerla.'],
+      [140, 'La nacionalidad dejaría de concederse casi por el mero paso del tiempo: exigiría un vínculo efectivo con España y una integración acreditada.'],
+      [141, 'Nueva Ley de Nacionalidad: residencia continuada, español, historia y valores, buena conducta, sin antecedentes y al día con Hacienda y la Seguridad Social. Trato preferente para los países de la Hispanidad.'],
+      [142, 'Más consecuencias para quien la obtenga con fraude u ocultación. Quien no sea español de origen podría perderla tras condena firme por delitos graves, sin quedar apátrida.'],
+      [143, 'Solo se reconocería a quienes acrediten de forma efectiva que descienden de exiliados españoles.'],
     ],
   },
   {
@@ -141,7 +149,8 @@ export const URL_AFILIACION = ENLACES_OFICIALES[0][1];
 
 const lit = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
-/** Fichas del programa para la migración 004: una por tema, sin segmentar por perfil. */
+/** Fichas del programa para la migración 004: una por tema, sin segmentar por perfil.
+ *  Cuando la 004 esté aplicada en una base persistente, corregir un texto exige una migración nueva: ON CONFLICT no actualiza. */
 export function sqlFichasPrograma(): string {
   const filas = TEMAS.map((t) => {
     const numeros = t.medidas.map(([n]) => n).join(', ');

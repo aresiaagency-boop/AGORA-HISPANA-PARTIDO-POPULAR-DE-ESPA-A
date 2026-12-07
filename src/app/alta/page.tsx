@@ -32,7 +32,7 @@ export default async function Alta({ searchParams }: { searchParams: Promise<{ i
               <div className="progreso" role="progressbar" aria-valuenow={0} aria-valuemin={0} aria-valuemax={100} aria-label="Progreso del alta"><i style={{ width: '0%' }} /></div>
               <p className="tenue mono">Paso 1 de 5 · 0 %</p>
               <h1>Únete a Ágora Hispana</h1>
-              <p className="tenue">Primero confirmamos que eres tú con tu cuenta de Google. Después eliges qué quieres recibir y, si quieres, firmas tu interés en afiliarte.</p>
+              <p className="tenue">Primero confirmamos que eres tú con tu cuenta de Google. Después eliges qué quieres recibir. Nada más.</p>
               {googleListo() ? <a className="boton primario" href="/api/auth/google?proposito=alta">Continuar con Google</a> : <p className="nota aviso">El alta se abre al configurar el acceso con Google.</p>}
             </>
           )}
