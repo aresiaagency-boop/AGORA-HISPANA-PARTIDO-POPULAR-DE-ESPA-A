@@ -27,6 +27,8 @@ export default async function MiEspacio() {
     uno('SELECT count(*)::int AS n FROM personas WHERE invitado_por = $1', [p.id]),
   ]);
   const dados = cons.filter((c) => c.otorgado).map((c) => c.finalidad as string);
+  // Lo último que el Observador ha leído en la web del partido. Igual para todos: no se personaliza por origen ni por perfil.
+  const noticias = await q<{ id: number; titulo: string; url: string }>(`SELECT id, titulo, url FROM novedades WHERE tipo = 'oficial' ORDER BY id DESC LIMIT 4`);
   const hechos = [true, !!p.municipio, dados.includes('comunicaciones_politicas'), dados.includes('voluntariado')];
   const pct = Math.round((hechos.filter(Boolean).length / hechos.length) * 100);
   const wa = (process.env.PEPE_WHATSAPP ?? '').replace(/\D/g, '');
@@ -59,12 +61,17 @@ export default async function MiEspacio() {
           <p className="tenue">Nada de esto está condicionado a afiliarte, y afiliarte no da premios ni servicios.</p>
         </div></section>}
 
+        <section className="panel" id="noticias"><div className="panel-cab"><h3>Lo último del Partido Popular</h3><span className="meta">pp.es</span></div><div className="panel-cuerpo nov-col">
+          {!noticias.length && <p className="tenue">Todavía no hay noticias leídas.</p>}
+          {noticias.map((x) => <a key={x.id} className="nov oficial" href={x.url} target="_blank" rel="noopener noreferrer"><span>{x.titulo}</span><small>Fuente: web del partido</small></a>)}
+        </div></section>
+        <a className="paso" href="/puedo-votar"><span className="mono n">✓</span><span><b>¿Puedo votar?</b><br /><span className="tenue">Compruébalo en un minuto, con el trámite y el plazo que te tocan.</span></span></a>
         <a className="paso" href="/programa"><span className="mono n">P</span><span><b>Programa 2026 del Partido Popular</b><br /><span className="tenue">Sus propuestas por temas, con el número de cada medida y la fuente. Son propuestas, no ley.</span></span></a>
         <a className="paso" href={URL_AFILIACION} target="_blank" rel="noopener noreferrer"><span className="mono n">↗</span><span><b>Afiliación en el canal oficial del partido</b><br /><span className="tenue">Se hace allí. Ágora no la tramita ni guarda si te afilias.</span></span></a>
         <a className="paso" href="/servicios"><span className="mono n">i</span><span><b>Servicios de la comunidad</b><br /><span className="tenue">Extranjería y creación de empresas. Información abierta a todos, sin condiciones.</span></span></a>
 
         <section className="panel" id="pepe"><div className="panel-cab"><h3>Habla con PEPE</h3><span className="meta">asistente de IA</span></div><div className="panel-cuerpo pila">
-          <ChatPepe sugerencias={['¿Puedo votar?', '¿Qué cambia con la nacionalidad?', 'Tengo una propuesta']} />
+          <ChatPepe sugerencias={['Necesito ayuda con un trámite', '¿Qué propone el PP sobre vivienda?', '¿Puedo votar?', '¿Qué cambia con la nacionalidad?', 'Tengo una propuesta']} />
           {wa ? <div><a className="boton" href={`https://wa.me/${wa}?text=${encodeURIComponent('Hola PEPE')}`} target="_blank" rel="noreferrer">Seguir por WhatsApp</a></div> : <p className="tenue">WhatsApp se activará cuando el equipo abra ese canal.</p>}
         </div></section>
 
