@@ -271,10 +271,10 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
         {cifra('Conexiones en línea', `${enLinea}/${e.conexiones.length}`, (enLinea / Math.max(1, e.conexiones.length)) * 100)}
         {cifra('Afiliados', k.personas, null, '', `+${k.altas7d} en 7 días`)}
         {cifra('Por decidir', totalBandeja, null, totalBandeja ? 'alerta' : '', totalBandeja ? 'esperan a una persona' : 'bandeja al día')}
-        {cifra('Verificación IVD', pctDe('IVD') === null ? 'sin datos' : `${pctDe('IVD')} %`, pctDe('IVD'))}
-        {cifra('Vigencia VIR', pctDe('VIR') === null ? 'sin datos' : `${pctDe('VIR')} %`, pctDe('VIR'))}
-        {cifra('Fuentes CF', pctDe('CF') === null ? 'sin datos' : `${pctDe('CF')} %`, pctDe('CF'))}
-        {cifra('Latencia p95', p95 === null ? 'sin datos' : `${p95} ms`, null, '', `${e.latencias.length} mediciones`)}
+        {cifra('Verificación IVD', pctDe('IVD') === null ? '—' : `${pctDe('IVD')} %`, pctDe('IVD'), '', pctDe('IVD') === null ? 'sin datos' : '')}
+        {cifra('Vigencia VIR', pctDe('VIR') === null ? '—' : `${pctDe('VIR')} %`, pctDe('VIR'), '', pctDe('VIR') === null ? 'sin datos' : '')}
+        {cifra('Fuentes CF', pctDe('CF') === null ? '—' : `${pctDe('CF')} %`, pctDe('CF'), '', pctDe('CF') === null ? 'sin datos' : '')}
+        {cifra('Latencia p95', p95 === null ? '—' : `${p95} ms`, null, '', p95 === null ? 'sin datos' : `${e.latencias.length} mediciones`)}
         {cifra('Eventos 24 h', eventos24, null, '', `${e.pulso.total} en 10 min`)}
       </section>
 
