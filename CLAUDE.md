@@ -24,7 +24,7 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 | `npm run build` | Compilación de producción |
 | `npm run check` | typecheck + eval + build. **Obligatorio antes de cada commit** |
 | `npm run n8n` | Regenera el flujo de PEPE (`APP_ORIGEN=https://… npm run n8n`) |
-| `npm run e2e` | 47 comprobaciones de extremo a extremo. Necesita la app recién arrancada |
+| `npm run e2e` | 51 comprobaciones de extremo a extremo (en demo). `node scripts/e2e-comunidad.mjs` es el humo del modo comunidad. Necesita la app recién arrancada |
 | `node scripts/capturas.mjs` | QA visual con capturas (escritorio, tablet, móvil) |
 
 ## Mapa
@@ -60,7 +60,7 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 - Imágenes de terceros (la referencia de Mission Control es de banco de imágenes: se describe, no se copia).
 
 ## Líneas que no se cruzan
-1. **Modo.** `AGORA_MODO=demo` por defecto: marca «ÁGORA HISPANA», rótulo «Demo · propuesta para el Partido Popular · no oficial», todo tras el acceso del equipo (el alta la pueden probar además las cuentas de `ALTA_LISTA_PRUEBA`, que fija el OWNER, con tope de 25), publicación simulada y correo solo a la lista de prueba. `oficial` lo activa **solo el OWNER**, con la autorización escrita del partido archivada en `docs/autorizacion/`. Un agente nunca cambia el modo.
+1. **Modo.** `AGORA_MODO=demo` por defecto: marca «ÁGORA HISPANA», rótulo «Demo · propuesta para el Partido Popular · no oficial», todo tras el acceso del equipo (el alta la pueden probar además las cuentas de `ALTA_LISTA_PRUEBA`, que fija el OWNER, con tope de 25), publicación simulada y correo solo a la lista de prueba. `comunidad` abre el registro a cualquier cuenta de Google con aprobación de Dirección en Miembros: acceso solo con Google, marca «ÁGORA HISPANA», sin nombre ni marca del partido y con la línea fija «Comunidad independiente · no es un canal oficial del Partido Popular», que no se quita ni se esconde. `oficial` lo activa **solo el OWNER**, con la autorización escrita del partido archivada en `docs/autorizacion/`. Los dos los enciende el OWNER en Vercel. Un agente nunca cambia el modo.
 2. **Marca del partido.** No se dibuja, copia ni muestra en demo: ni logotipo, ni icono, ni favicon. El hueco existe (`src/lib/marca-partido.ts`) y se enciende solo en oficial.
 3. **Puerta humana.** Ninguna pieza se publica y ningún correo se envía sin aprobación de una persona, registrada en `aprobaciones`.
 4. **Nada a cambio.** Ni sorteos, ni regalos, ni descuentos, ni servicios de otras empresas de los promotores (BUROFAST, BUROINSTANT u otras) a cambio de alta, afiliación, militancia, voto o invitaciones. Los datos no se comparten con esas empresas. La sección Embajadores es reconocimiento simbólico. `/servicios` es un directorio informativo abierto a cualquiera, con aviso de titularidad, sin ventajas por afiliarse y sin cesión de datos: no se convierte en incentivo ni se condiciona a nada.

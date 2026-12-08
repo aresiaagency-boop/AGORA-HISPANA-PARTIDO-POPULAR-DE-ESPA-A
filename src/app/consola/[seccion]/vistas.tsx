@@ -218,7 +218,7 @@ async function Configuracion() {
     <>
       <div className="dos">
         <Panel titulo="Modo" meta={MODO}>
-          <p>{esDemo ? 'Demo: marca Ágora Hispana, rótulo «no oficial», todo tras el acceso del equipo, publicación simulada y correo solo a la lista de prueba.' : 'Oficial: nombre completo, marca y cuentas del partido, envíos reales.'}</p>
+          <p>{MODO === 'comunidad' ? 'Comunidad independiente: marca Ágora Hispana, línea fija «no es un canal oficial del Partido Popular», registro abierto con aprobación de Dirección, acceso solo con Google, y publicación y correo reales tras la aprobación de una persona.' : esDemo ? 'Demo: marca Ágora Hispana, rótulo «no oficial», todo tras el acceso del equipo, publicación simulada y correo solo a la lista de prueba.' : 'Oficial: nombre completo, marca y cuentas del partido, envíos reales.'}</p>
           <p className="nota aviso">El modo oficial lo activa solo el owner, con la autorización escrita del partido archivada en docs/autorizacion/. Ningún agente cambia el modo.</p>
         </Panel>
         <Panel titulo="Variables de entorno" meta="nunca se muestran los valores" sin>
@@ -284,7 +284,7 @@ async function Cumplimiento() {
     ['Supervisión humana', 'Puerta humana obligatoria.', `Ninguna pieza ni correo sale sin aprobación registrada. ${k.aprobaciones} decisiones humanas.`, 'ok'],
     ['Trazabilidad', 'Registro de auditoría.', `${k.auditoria} eventos registrados: quién hizo qué y cuándo.`, 'ok'],
     ['Veracidad', 'Fichas con fuente.', `${k.bloqueadas} piezas bloqueadas por límites · ${k.sin_verificar} fichas sin verificar que no pueden publicarse.`, 'ok'],
-    ['Marca y representación', 'Uso del nombre y la marca del partido.', esDemo ? 'Demo: sin marca del partido. Falta la autorización escrita.' : 'Modo oficial activo.', esDemo ? 'pendiente' : 'ok'],
+    ['Marca y representación', 'Uso del nombre y la marca del partido.', MODO === 'comunidad' ? 'Comunidad independiente: sin marca del partido y con el aviso fijo de que no es un canal oficial.' : esDemo ? 'Demo: sin marca del partido. Falta la autorización escrita.' : 'Modo oficial activo.', esDemo ? 'pendiente' : 'ok'],
     ['WhatsApp', 'Política de WhatsApp Business.', 'Canal apagado. Abrirlo exige revisar su política sobre partidos y campañas y un consentimiento propio.', 'pendiente'],
   ];
   return (

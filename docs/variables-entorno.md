@@ -31,3 +31,4 @@ URI de redirección de OAuth: `<APP_ORIGEN>/api/auth/google/callback`.
 | `VERCEL_BRANCH_URL` | La pone Vercel. En vista previa fija el origen de la rama para el acceso con Google. | No |
 | `ANTHROPIC_API_KEY` u `OPENAI_API_KEY` | Clave del modelo que redacta «Lo más importante hoy». Basta una. | Sí |
 | `MODELO_ALTO` | Opcional. Identificador del modelo si no quieres el de por defecto. | No |
+| `AGORA_MODO` | `demo` (por defecto), `comunidad` u `oficial`. Solo la cambia el OWNER. `comunidad` exige `DATABASE_URL` y deja Google como único ingreso. | No |

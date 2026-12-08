@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
 import { claveCorrecta, COOKIE, mismoOrigen, opcionesCookie, sellar } from '@/lib/auth';
 import { auditar } from '@/lib/db';
+import { esDemo } from '@/lib/modo';
 
 // Freno de intentos en memoria: cinco fallos por IP cada diez minutos.
 const fallos = new Map<string, { n: number; t: number }>();
 
 export async function POST(req: Request) {
   const ir = (ruta: string) => NextResponse.redirect(new URL(ruta, req.url), 303);
+  // La contraseña del owner existe para probar en demo. Fuera de demo el único ingreso es Google.
+  if (!esDemo) return ir('/entrar?error=solo-google');
   if (!mismoOrigen(req)) return ir('/entrar?error=origen');
   const ip = (req.headers.get('x-forwarded-for') ?? 'local').split(',')[0].trim();
   const f = fallos.get(ip);

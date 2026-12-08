@@ -1,13 +1,24 @@
 // Modo de operación. `oficial` solo lo activa el OWNER con la autorización
 // escrita del partido archivada en docs/autorizacion/. Ver CLAUDE.md.
-export type Modo = 'demo' | 'oficial';
+// `comunidad`: registro abierto con aprobación de Dirección, acceso solo con Google, sin nombre ni marca del partido
+// y con una línea fija que dice que no es un canal oficial. Lo enciende el OWNER; no necesita permiso del partido.
+export type Modo = 'demo' | 'comunidad' | 'oficial';
 
-export const MODO: Modo = process.env.AGORA_MODO === 'oficial' ? 'oficial' : 'demo';
+/** Cualquier valor desconocido es demo, el modo más cerrado. */
+export const modoDe = (v: string | undefined): Modo => (v === 'oficial' ? 'oficial' : v === 'comunidad' ? 'comunidad' : 'demo');
+export const rotuloDe = (m: Modo): string | null =>
+  m === 'demo' ? 'Demo · propuesta para el Partido Popular · no oficial'
+    : m === 'comunidad' ? 'Comunidad independiente · no es un canal oficial del Partido Popular'
+      : null;
+
+export const MODO: Modo = modoDe(process.env.AGORA_MODO);
 export const esDemo = MODO === 'demo';
+export const esOficial = MODO === 'oficial';
 
 export const MARCA = 'ÁGORA HISPANA';
-export const NOMBRE = esDemo ? MARCA : 'ÁGORA HISPANA · Partido Popular de España';
-export const ROTULO = esDemo ? 'Demo · propuesta para el Partido Popular · no oficial' : null;
+// El nombre del partido en la cabecera es solo del modo oficial.
+export const NOMBRE = esOficial ? 'ÁGORA HISPANA · Partido Popular de España' : MARCA;
+export const ROTULO = rotuloDe(MODO);
 
 // Quién responde de los datos. En demo no hay responsable designado todavía.
 export const RESPONSABLE =
