@@ -122,3 +122,4 @@ Construida la beta completa: consola con 21 secciones, Mission Control en vivo c
 - `19.05` ya no envía correo real sin `RESPONSABLE_TRATAMIENTO`. Las comprobaciones de la fuga en e2e siguen ahora la redirección.
 - Higgsfield: el modelo de vídeo por defecto exige plan Plus; la cuenta está en Starter. Sin gasto.
 - Folleto ejecutivo en un lienzo de Design (tres páginas). No afirma conversión de voto ni fidelización.
+- Quinta verificación (9 dic): APTO para que el owner active `AGORA_MODO=comunidad` sobre la base sembrada de producción (commit e59f58d). Al activar: fusionar la solicitud 3, comprobar `RESPONSABLE_TRATAMIENTO`, redesplegar y ejecutar 05.07 antes del primer correo real. Después se amplió a 720 px la regla del rótulo en la cabecera de la consola (medido a 655 y 700 px). Pendiente menor: /programa desborda a 320 px.

@@ -3,7 +3,7 @@ const { chromium } = createRequire('/opt/npm-tools/node_modules/')('playwright')
 const B = 'http://localhost:3000';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 let mal = 0;
-for (const ancho of [390, 360]) {
+for (const ancho of [390, 360, 655, 700]) {
   const p = await b.newPage({ viewport: { width: ancho, height: 780 } });
   const medir = async (ruta) => {
     await p.goto(B + ruta); await p.waitForTimeout(700);
