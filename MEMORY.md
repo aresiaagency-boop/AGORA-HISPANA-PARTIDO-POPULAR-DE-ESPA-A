@@ -118,3 +118,7 @@ Construida la beta completa: consola con 21 secciones, Mission Control en vivo c
 - Una página estática lleva el rótulo del modo con el que se compiló: el 404 usa `connection()` para pintarse en cada petición. Cambiar `AGORA_MODO` exige redesplegar.
 - Higgsfield: 61 créditos en plan starter; un clip con el modelo por defecto cuesta 35. Un vídeo de varias escenas no cabe sin recargar.
 - Pendiente: cuarta verificación antes de que el owner active `comunidad`; comunidad sobre base sin sembrar no tiene filas en `conexiones`.
+- Cuarta verificación (9 dic): fuga de la consola cerrada (810 peticiones sin datos); único bloqueo, el rótulo en móvil se iba al final por `order: 9`. Corregido: en páginas públicas se queda bajo la marca y en la consola ocupa una segunda fila de la cabecera. `scripts/rotulo-movil.mjs` mide su posición a 390 y 360 px.
+- `19.05` ya no envía correo real sin `RESPONSABLE_TRATAMIENTO`. Las comprobaciones de la fuga en e2e siguen ahora la redirección.
+- Higgsfield: el modelo de vídeo por defecto exige plan Plus; la cuenta está en Starter. Sin gasto.
+- Folleto ejecutivo en un lienzo de Design (tres páginas). No afirma conversión de voto ni fidelización.
