@@ -111,3 +111,10 @@ Construida la beta completa: consola con 21 secciones, Mission Control en vivo c
 - Arreglo: `exigirEquipo()` en cada página de la consola. Tres comprobaciones nuevas en e2e (51 en total). Lección: un layout de Next no protege a sus páginas; mirar siempre el cuerpo, no solo el código de estado.
 - Modo comunidad: tercera verificación NO apta. Corregido después: fuga, rótulo cortado en móvil, registro sin responsable designado, línea de identidad en el correo, PEPE cerrado a anónimos y pendientes, 05.07 limitado a la semilla.
 - Sin corregir: actos ficticios de la semilla visibles fuera de demo, comunidad sobre base sin sembrar (falta `conexiones`), rótulo en /baja y 404, tres textos que dicen «oficial» en comunidad. No activar `comunidad` hasta otra verificación.
+
+### 9 de diciembre de 2026
+- Las solicitudes 1 y 2 están fusionadas: producción tiene el arreglo de la fuga de la consola y el código del modo comunidad, todavía en `demo`.
+- Corregido lo que quedaba de la tercera verificación: actos ficticios fuera de demo, línea de identidad en /baja y en el 404, textos que decían «oficial». `05.07` retira también los actos de la semilla.
+- Una página estática lleva el rótulo del modo con el que se compiló: el 404 usa `connection()` para pintarse en cada petición. Cambiar `AGORA_MODO` exige redesplegar.
+- Higgsfield: 61 créditos en plan starter; un clip con el modelo por defecto cuesta 35. Un vídeo de varias escenas no cabe sin recargar.
+- Pendiente: cuarta verificación antes de que el owner active `comunidad`; comunidad sobre base sin sembrar no tiene filas en `conexiones`.

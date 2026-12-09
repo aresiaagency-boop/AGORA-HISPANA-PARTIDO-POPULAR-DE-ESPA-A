@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { q, uno } from '@/lib/db';
 import { firmaBaja } from '@/lib/auth';
 import { URL_AFILIACION } from '@/lib/programa';
-import { MARCA as MARCA_ESPERA, ROTULO as ROTULO_ESPERA } from '@/lib/modo';
+import { MARCA as MARCA_ESPERA, ROTULO as ROTULO_ESPERA, esDemo as ES_DEMO } from '@/lib/modo';
 import { exigirPublico } from '@/lib/guardias';
 import { NOMBRE, ROTULO } from '@/lib/modo';
 import { FINALIDADES } from '@/lib/textos';
@@ -39,7 +39,9 @@ export default async function MiEspacio() {
   );
   const [cons, actos, piezas, invitados] = await Promise.all([
     q('SELECT DISTINCT ON (finalidad) finalidad, otorgado FROM consentimientos WHERE persona_id = $1 ORDER BY finalidad, id DESC', [p.id]),
-    q('SELECT titulo, municipio, fecha FROM actos ORDER BY fecha LIMIT 3'),
+    // Fuera de demo no se enseñan los actos ficticios de la semilla ni los que ya pasaron.
+    q(ES_DEMO ? 'SELECT titulo, municipio, fecha FROM actos ORDER BY fecha LIMIT 3'
+      : `SELECT titulo, municipio, fecha FROM actos WHERE lugar <> 'Lugar ficticio de demostración' AND fecha >= to_char(now(), 'YYYY-MM-DD') ORDER BY fecha LIMIT 3`),
     q(`SELECT titulo FROM piezas WHERE estado IN ('publicada_simulada','en_publicacion') ORDER BY id DESC LIMIT 3`),
     uno('SELECT count(*)::int AS n FROM personas WHERE invitado_por = $1', [p.id]),
   ]);
