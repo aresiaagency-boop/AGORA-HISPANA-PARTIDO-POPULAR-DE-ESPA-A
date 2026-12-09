@@ -474,4 +474,11 @@ h3 { animation: encender 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
 /* La línea de identidad (demo o comunidad independiente) se lee entera en cualquier ancho. */
 .rotulo { white-space: normal; overflow: visible; text-overflow: clip; max-width: 100%; height: auto; line-height: 1.3; text-align: left; }
-@media (max-width: 640px) { .rotulo { flex: 1 0 100%; order: 9; } }
+@media (max-width: 720px) {
+  /* En páginas públicas la línea se queda donde está, justo bajo la marca. En la consola ocupa su propia fila dentro de la cabecera. */
+  .rotulo { flex: none; order: 0; }
+  .barra { flex-wrap: wrap; row-gap: 4px; padding-block: 6px; min-height: 54px; }
+  .barra .rotulo { order: 5; flex: 1 0 100%; font-size: 11px; }
+  /* La cabecera crece lo que pida su segunda fila. */
+  .app { grid-template-rows: auto auto minmax(0, 1fr); }
+}

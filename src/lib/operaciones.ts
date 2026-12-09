@@ -259,8 +259,10 @@ export const MANEJADORES: Record<string, Manejador> = {
       `SELECT p.email FROM personas p WHERE p.baja IS NULL AND p.estado = 'aprobado' AND (
          SELECT c.otorgado FROM consentimientos c WHERE c.persona_id = p.id AND c.finalidad = 'comunicaciones_politicas' ORDER BY c.id DESC LIMIT 1)`,
     );
+    // Un correo real dice quién responde de los datos: sin responsable designado no sale ninguno.
+    exigir(esDemo || process.env.RESPONSABLE_TRATAMIENTO, 'Falta designar al responsable de los datos (RESPONSABLE_TRATAMIENTO). Sin él no se envía correo real.');
     const destino = esDemo ? listaPrueba() : consentidos.map((x) => x.email);
-    const resultado = { consentidos: consentidos.length, enviados: 0, fallidos: 0, modo: esDemo ? 'demo: solo lista de prueba' : 'oficial', detalle: '' };
+    const resultado = { consentidos: consentidos.length, enviados: 0, fallidos: 0, modo: esDemo ? 'demo: solo lista de prueba' : 'envío real a quien dio su consentimiento', detalle: '' };
     for (const email of destino) {
       const r = await enviarGmail(email, c.asunto, c.cuerpo);
       if (r.ok) resultado.enviados += 1; else { resultado.fallidos += 1; resultado.detalle = r.detalle; }
@@ -289,7 +291,8 @@ export const MANEJADORES: Record<string, Manejador> = {
       await q('DELETE FROM firmas WHERE persona_id = $1', [id]);
       await q('DELETE FROM personas WHERE id = $1', [id]);
     }
-    await auditar(ctx.actor, 'retirar-prueba', 'comunidad', { perfiles: ids.length });
-    return { estado: 'retirados', perfiles: ids.length };
+    const actos = await q<{ id: number }>(`DELETE FROM actos WHERE lugar = 'Lugar ficticio de demostración' RETURNING id`);
+    await auditar(ctx.actor, 'retirar-prueba', 'comunidad', { perfiles: ids.length, actos: actos.length });
+    return { estado: 'retirados', perfiles: ids.length, actos: actos.length };
   },
 };

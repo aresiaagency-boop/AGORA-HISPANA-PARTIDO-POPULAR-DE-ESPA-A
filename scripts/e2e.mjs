@@ -129,10 +129,14 @@ ok((await fetch(`${B}/privacidad`)).status === 200, 'la privacidad se lee sin se
   ok((await fetch(`${B}/consola/programa`, { headers: cab() })).status === 200, 'pantalla programa');
 }
 
-for (const cabeceras of [{}, { RSC: '1' }, { RSC: '1', 'Next-Router-State-Tree': encodeURIComponent(JSON.stringify(['', { children: ['consola', { children: ['afiliados', { children: ['__PAGE__', {}] }] }] }, null, null, true])) }]) {
-  const r = await fetch(`${B}/consola/afiliados`, { redirect: 'manual', headers: cabeceras });
-  const cuerpo = await r.text();
-  ok(!/@agora\.invalid|Ana Prueba|demo\d@/.test(cuerpo) && r.status !== 200, `la consola no entrega datos sin sesión (${Object.keys(cabeceras).join('+') || 'navegador'})`, `${r.status} · ${cuerpo.length} bytes`);
+// La consola no entrega datos sin sesión: ni en el cuerpo de la redirección, ni siguiéndola, ni pidiendo el fragmento RSC.
+for (const [nombre, cabeceras, seguir] of [['cuerpo de la redirección', {}, 'manual'], ['navegación completa', {}, 'follow'], ['fragmento RSC', { RSC: '1' }, 'follow']]) {
+  for (const ruta of ['/consola', '/consola/afiliados', '/consola/comunidad', '/consola/correo']) {
+    const r = await fetch(`${B}${ruta}`, { redirect: seguir, headers: cabeceras });
+    const cuerpo = await r.text();
+    if (/@agora\.invalid|Ana Prueba|demo\d@|owner@/.test(cuerpo)) { ok(false, `la consola no entrega datos sin sesión (${nombre})`, `${ruta} · ${r.status} · ${cuerpo.length} bytes`); break; }
+    if (ruta === '/consola/correo') ok(true, `la consola no entrega datos sin sesión (${nombre})`);
+  }
 }
 ok((await op('05.07')).resultado?.estado === 'retirados', 'el owner retira los perfiles de prueba');
 

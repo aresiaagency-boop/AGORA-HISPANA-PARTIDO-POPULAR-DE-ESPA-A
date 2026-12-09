@@ -32,7 +32,7 @@ export const SECCIONES: Seccion[] = [
       op('05.04', 'Aprobar o rechazar', 'Decide si un perfil nuevo entra. Queda registrado quién lo decidió.', { persona_id: '', decision: 'aprobar' }, 'Humano'),
       op('05.05', 'Editar perfil', 'Corrige nombre, municipio, origen o teléfono.', { persona_id: '', nombre: '' }),
       op('05.06', 'Borrar perfil', 'Elimina el perfil, sus consentimientos y sus firmas. No se puede deshacer.', { persona_id: '' }, 'Irreversible'),
-      op('05.07', 'Retirar perfiles de prueba', 'Borra los perfiles de la semilla de demostración. Solo el owner. No se puede deshacer.', {}, 'Irreversible'),
+      op('05.07', 'Retirar perfiles de prueba', 'Borra los perfiles y los actos ficticios de la semilla de demostración. Solo el owner. No se puede deshacer.', {}, 'Irreversible'),
     ],
   },
   {

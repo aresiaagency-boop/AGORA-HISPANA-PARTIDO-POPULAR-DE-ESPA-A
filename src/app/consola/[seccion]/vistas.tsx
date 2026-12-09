@@ -155,7 +155,7 @@ async function Correo() {
         {googleListo() && cifradoListo()
           ? <div><a className="boton primario" href="/api/auth/google?proposito=gmail">{c.estado === 'conectado' ? 'Volver a autorizar Gmail' : 'Conectar el Gmail de Ágora'}</a></div>
           : <p className="nota aviso">Para conectar hacen falta GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET y DATA_ENCRYPTION_KEY. Ver docs/acciones-owner.md.</p>}
-        <p className="nota">{esDemo ? `Demo: los envíos van solo a la lista de prueba (${prueba.length} direcciones). Sin lista, el envío se simula y se registra.` : 'Oficial: solo reciben correo las personas con consentimiento vigente para comunicaciones políticas.'} Cada correo lleva su enlace de baja firmado.</p>
+        <p className="nota">{esDemo ? `Demo: los envíos van solo a la lista de prueba (${prueba.length} direcciones). Sin lista, el envío se simula y se registra.` : 'Solo reciben correo las personas con consentimiento vigente para comunicaciones políticas.'} Cada correo lleva su enlace de baja firmado.</p>
       </Panel>
       <Panel titulo="Correos" meta={`${correos.length}`}>
         {correos.map((m) => (
