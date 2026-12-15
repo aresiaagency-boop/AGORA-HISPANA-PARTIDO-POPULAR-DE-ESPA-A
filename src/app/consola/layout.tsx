@@ -1,6 +1,7 @@
 import { exigirEquipo } from '@/lib/guardias';
 import { motor } from '@/lib/db';
 import { MODO, NOMBRE, ROTULO } from '@/lib/modo';
+import { VERSION } from '@/lib/version';
 import { MENU } from '@/lib/secciones';
 import Menu from '@/components/Menu';
 import Logo from '@/components/Logo';
@@ -20,7 +21,7 @@ export default async function Consola({ children }: { children: React.ReactNode 
         {ROTULO && <span className="rotulo">{ROTULO}</span>}
         <BotonAtras />
         <span className="hueco" />
-        <span className="quien">{s.nombre} · {s.rol}</span>
+        <span className="quien">{s.nombre} · {s.rol} · v{VERSION}</span>
         <form method="post" action="/api/auth/salir"><button className="boton">Salir</button></form>
       </header>
       <aside className="lateral">

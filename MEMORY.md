@@ -123,3 +123,15 @@ Construida la beta completa: consola con 21 secciones, Mission Control en vivo c
 - Higgsfield: el modelo de vídeo por defecto exige plan Plus; la cuenta está en Starter. Sin gasto.
 - Folleto ejecutivo en un lienzo de Design (tres páginas). No afirma conversión de voto ni fidelización.
 - Quinta verificación (9 dic): APTO para que el owner active `AGORA_MODO=comunidad` sobre la base sembrada de producción (commit e59f58d). Al activar: fusionar la solicitud 3, comprobar `RESPONSABLE_TRATAMIENTO`, redesplegar y ejecutar 05.07 antes del primer correo real. Después se amplió a 720 px la regla del rótulo en la cabecera de la consola (medido a 655 y 700 px). Pendiente menor: /programa desborda a 320 px.
+
+### 16 de diciembre de 2026 · versión 3.2.0
+- Hay número de versión: `src/lib/version.ts`, `CHANGELOG.md`, campo `version` en `/api/health`, cabecera de la consola y pie del espacio del miembro. 3.0.3 es lo que hay en producción; 3.1.0 (comunidad) y 3.2.0 esperan en la solicitud 3.
+- El espacio del miembro es ahora un camino guiado para poder votar (`CaminoVoto.tsx`): cinco preguntas, una por pantalla, y una ruta con plazo y enlace al INE. Calcula en el dispositivo con `voto.ts`; el servidor no recibe ni guarda las respuestas. La lista de pasos hechos vive en `localStorage`.
+- «Lo que propone el partido» enseña los temas que la persona marcó en el alta (`TEMAS_POR_INTERES`), cada uno entero; sin temas marcados, los doce.
+- Retirada la barra «Tu participación»: subía al consentir comunicaciones y voluntariado, y eso empuja a consentir.
+- Plazos contrastados el 16 dic con la página del INE: acuerdo de reciprocidad del 1 dic 2026 al 15 ene 2027; UE hasta el 30 dic 2026; municipales el 23 may 2027. Coinciden con `voto.ts`.
+- No construido, por línea roja: formulario que sondea postura política, gustos, aspiraciones y descontento; panel con orientación psicológica; PEPE actuando en portales oficiales o pidiendo citas en nombre de la persona. PEPE guía y enlaza; el trámite lo hace la persona.
+- El contenedor se reemplaza entre sesiones: se pierden el clon, `node_modules` y las copias locales de los lienzos. Clonar, `npm ci` y seguir.
+- `scripts/rotulo-movil.mjs` entra con la contraseña del owner: solo funciona con la app en demo.
+- 55 comprobaciones e2e en demo, 11 de humo en comunidad, 24 mediciones del rótulo.
+- Pendiente: probar el espacio del miembro en `comunidad` con base real (en local no hay Postgres); clave de modelo en Vercel; fusión de la solicitud 3 por el owner.

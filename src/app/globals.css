@@ -482,3 +482,33 @@ h3 { animation: encender 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   /* La cabecera crece lo que pida su segunda fila. */
   .app { grid-template-rows: auto auto minmax(0, 1fr); }
 }
+
+/* Camino para votar: una pregunta grande por pantalla y casillas cómodas de tocar. */
+.camino .pregunta { margin: 4px 0; font-size: 22px; line-height: 1.25; color: #fff; }
+.camino .tres-cifras div { display: grid; gap: 2px; }
+.camino .tres-cifras b { font: 600 16px var(--mono); }
+.camino label.paso { cursor: pointer; align-items: flex-start; }
+.camino label.paso input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--oro); }
+.camino select, .camino input[type=number] { min-height: 46px; }
+.camino { min-width: 0; }
+.camino .tres-cifras { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.camino .tres-cifras b { font-size: 14px; overflow-wrap: anywhere; }
+.camino select, .camino input[type=number] { width: 100%; max-width: 100%; box-sizing: border-box; }
+.camino .linea { flex-wrap: wrap; }
+.temas-rejilla { min-width: 0; }
+/* Las preguntas sugeridas a PEPE caben en cualquier ancho. */
+#pepe .pila, #pepe .pepe-log { min-width: 0; max-width: 100%; }
+#pepe .linea { flex-wrap: wrap; }
+#pepe .boton { white-space: normal; max-width: 100%; height: auto; min-height: 46px; text-align: left; }
+
+/* Diamante líquido en relieve para el camino: cristal biselado, luz arriba y sombra abajo. Sin animación: no hay dato que la mueva. */
+.camino label.paso {
+  grid-template-columns: 28px 1fr; padding: 14px 16px; border-radius: 4px 16px 4px 16px;
+  border: 1px solid rgba(212, 175, 55, 0.30);
+  background: linear-gradient(150deg, rgba(245, 227, 164, 0.08), rgba(38, 97, 156, 0.12) 42%, rgba(5, 5, 8, 0.72));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -12px 20px rgba(0, 0, 0, 0.38), 0 10px 22px rgba(0, 0, 0, 0.45);
+}
+.camino label.paso:has(input:checked) { border-color: var(--oro); box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.30), inset 0 -12px 20px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(212, 175, 55, 0.30), 0 10px 22px rgba(0, 0, 0, 0.45); }
+.camino label.paso:has(input:checked) b { color: var(--oro-blanco); }
+.camino .respuestas .boton { flex: 1 1 140px; min-height: 58px; font-size: 18px; }
+.camino .tres-cifras div { padding: 10px 12px; border-radius: 3px 12px 3px 12px; border: 1px solid rgba(38, 97, 156, 0.45); background: linear-gradient(160deg, rgba(38, 97, 156, 0.16), rgba(5, 5, 8, 0.6)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 6px 14px rgba(0, 0, 0, 0.35); }

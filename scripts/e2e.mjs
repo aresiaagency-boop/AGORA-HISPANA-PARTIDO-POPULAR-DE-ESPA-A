@@ -82,7 +82,7 @@ ok((await fetch(`${B}/api/v1/operaciones/05.01`, { method: 'POST', headers: { co
 
 // 4 · Afiliados: alta en espera, aprobación, edición y borrado
 {
-  const alta = await json('/api/v1/alta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nombre: 'Ana Prueba Demo', finalidades: { comunicaciones_politicas: true } }) });
+  const alta = await json('/api/v1/alta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nombre: 'Ana Prueba Demo', intereses: ['Vivienda'], finalidades: { comunicaciones_politicas: true } }) });
   ok(alta.cuerpo?.ok === true, 'alta');
   ok((await json('/api/v1/alta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nombre: 'Ana Prueba Demo', finalidades: {} }) })).status === 400, 'sin consentimiento no hay alta');
   const lista = (await op('05.01')).resultado.personas;
@@ -94,6 +94,11 @@ ok((await fetch(`${B}/api/v1/operaciones/05.01`, { method: 'POST', headers: { co
   ok(!!id, 'la sección Afiliados VIP responde');
   if (id) {
     ok((await op('05.04', { persona_id: id, decision: 'aprobar' })).resultado?.estado === 'aprobado', 'aprobar afiliado');
+    // 3.2.0 · El espacio del miembro aprobado es un camino guiado y solo enseña los temas que la persona eligió.
+    const esp = await (await fetch(`${B}/mi-espacio`, { headers: cab() })).text();
+    ok(esp.includes('Tu camino para poder votar') && /Pregunta (<!-- -->)?1(<!-- -->)? de 5/.test(esp) && esp.includes('no se guardan'), 'el espacio del miembro abre el camino para poder votar', `${esp.length} bytes`);
+    ok(esp.includes('/programa#vivienda') && !esp.includes('/programa#sanidad'), 'las propuestas salen de los temas que la persona marcó, no de un perfil');
+    ok(!/Tu participación/.test(esp), 'ninguna barra premia dar consentimientos');
     ok((await op('05.05', { persona_id: id, nombre: 'Ana Prueba Editada', telefono: '+34 600 000 000' })).status === 200, 'editar afiliado');
     ok((await op('05.06', { persona_id: id })).resultado?.estado === 'borrado', 'borrar afiliado');
   }
@@ -139,6 +144,10 @@ for (const [nombre, cabeceras, seguir] of [['cuerpo de la redirección', {}, 'ma
   }
 }
 ok((await op('05.07')).resultado?.estado === 'retirados', 'el owner retira los perfiles de prueba');
+{
+  const salud = (await json('/api/health')).cuerpo;
+  ok(/^\d+\.\d+\.\d+$/.test(salud?.version ?? ''), 'la versión publicada se lee en /api/health', JSON.stringify(salud));
+}
 
 console.log(fallos ? `\n${fallos} comprobaciones fallan.` : '\nTodas las comprobaciones pasan.');
 process.exit(fallos ? 1 : 0);

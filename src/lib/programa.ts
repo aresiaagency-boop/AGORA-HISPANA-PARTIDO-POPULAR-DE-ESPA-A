@@ -147,6 +147,16 @@ export const ENLACES_OFICIALES: [nombre: string, url: string, nota: string][] = 
 ];
 export const URL_AFILIACION = ENLACES_OFICIALES[0][1];
 
+/** Temas del programa que corresponden a cada interés que la persona marcó en su alta. Ella elige; aquí no se deduce nada. */
+export const TEMAS_POR_INTERES: Record<string, string[]> = {
+  'Voto y censo': [], Nacionalidad: ['nacionalidad'], 'Homologación de títulos': ['inmigracion'], Vivienda: ['vivienda'],
+  'Empleo y autónomos': ['empleo', 'autonomos'], 'Familia y educación': ['familia', 'educacion'],
+};
+export const temasDe = (intereses: string[]): Tema[] => {
+  const ids = new Set(intereses.flatMap((i) => TEMAS_POR_INTERES[i] ?? []));
+  return TEMAS.filter((t) => ids.has(t.id));
+};
+
 const lit = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
 /** Fichas del programa para la migración 004: una por tema, sin segmentar por perfil.

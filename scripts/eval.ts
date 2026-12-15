@@ -6,7 +6,8 @@ import { decidir, evaluarHook, generarGuion, puntuar, revisarLimites, type Patro
 import { FICHAS, OPORTUNIDADES } from '../src/lib/semilla';
 import { manifiesto } from '../src/lib/orb-events';
 import { leerActualidadPP, leerInforme, leerRss, temaDe } from '../src/lib/observador';
-import { ENLACES_OFICIALES, PROGRAMA, TEMAS, sqlFichasPrograma } from '../src/lib/programa';
+import { ENLACES_OFICIALES, PROGRAMA, TEMAS, TEMAS_POR_INTERES, sqlFichasPrograma, temasDe } from '../src/lib/programa';
+import { INTERESES } from '../src/lib/textos';
 import { GRUPOS, SECCIONES } from '../src/lib/secciones';
 import { modoDe, rotuloDe } from '../src/lib/modo';
 
@@ -113,6 +114,11 @@ const informe = (nombre: string, total: number, malos: string[]) => {
   if (sql.includes('[VERIFICAR]')) malos.push('hay texto sin verificar');
   if ((sql.match(/'\[\]'::jsonb/g) ?? []).length !== TEMAS.length) malos.push('alguna ficha del programa segmenta por perfil');
   if (!ENLACES_OFICIALES[0][1].startsWith('https://afiliado.pp.es/')) malos.push('la afiliación no apunta al canal del partido');
+  for (const i of INTERESES) {
+    if (!(i in TEMAS_POR_INTERES)) malos.push(`el interés «${i}» no tiene temas asignados`);
+    for (const id of TEMAS_POR_INTERES[i] ?? []) if (!TEMAS.some((x) => x.id === id)) malos.push(`«${i}» apunta a un tema que no existe: ${id}`);
+  }
+  if (temasDe(['Vivienda', 'un interés inventado']).map((x) => x.id).join() !== 'vivienda') malos.push('temasDe no filtra bien');
   const enMenu = GRUPOS.flatMap((g) => g.codigos);
   for (const s of SECCIONES) if (enMenu.filter((c) => c === s.codigo).length !== 1) malos.push(`la sección ${s.codigo} no está exactamente una vez en el menú`);
   informe('programa y menú', TEMAS.length + SECCIONES.length + 4, malos);
