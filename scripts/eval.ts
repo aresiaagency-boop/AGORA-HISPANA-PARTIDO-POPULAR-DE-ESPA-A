@@ -1,7 +1,7 @@
 // Evaluaciones. Lo que no se mide no mejora: cada motor determinista tiene sus
 // casos en eval/*.jsonl y un fallo aquí rompe `npm run check`.
 import { readFileSync } from 'node:fs';
-import { puedoVotar } from '../src/lib/voto';
+import { PLAZOS, puedoVotar, situacionPlazo } from '../src/lib/voto';
 import { decidir, evaluarHook, generarGuion, puntuar, revisarLimites, type PatronId } from '../src/lib/estudio';
 import { FICHAS, OPORTUNIDADES } from '../src/lib/semilla';
 import { manifiesto } from '../src/lib/orb-events';
@@ -119,6 +119,17 @@ const informe = (nombre: string, total: number, malos: string[]) => {
     for (const id of TEMAS_POR_INTERES[i] ?? []) if (!TEMAS.some((x) => x.id === id)) malos.push(`«${i}» apunta a un tema que no existe: ${id}`);
   }
   if (temasDe(['Vivienda', 'un interés inventado']).map((x) => x.id).join() !== 'vivienda') malos.push('temasDe no filtra bien');
+  {
+    const acuerdo = puedoVotar({ nacionalidadEspanola: false, pasaporteUE: false, pais: 'Colombia', residenciaLegal: true, anosResidencia: 6 }).plazo;
+    const ue = puedoVotar({ nacionalidadEspanola: false, pasaporteUE: true, pais: '', residenciaLegal: true, anosResidencia: 1 }).plazo;
+    const s = (p: string | null, d: string) => { const x = situacionPlazo(p, d); return `${x.estado}:${x.dias}`; };
+    if (s(acuerdo, '2026-11-30') !== 'no_abierto:1') malos.push(`plazo de acuerdo antes de abrir: ${s(acuerdo, '2026-11-30')}`);
+    if (s(acuerdo, PLAZOS.acuerdoDesde) !== 'abierto:45') malos.push(`plazo de acuerdo el primer día: ${s(acuerdo, PLAZOS.acuerdoDesde)}`);
+    if (s(acuerdo, PLAZOS.acuerdoHasta) !== 'abierto:0') malos.push(`plazo de acuerdo el último día: ${s(acuerdo, PLAZOS.acuerdoHasta)}`);
+    if (s(acuerdo, '2027-01-16') !== 'cerrado:0') malos.push(`plazo de acuerdo vencido: ${s(acuerdo, '2027-01-16')}`);
+    if (s(ue, PLAZOS.ueHasta) !== 'abierto:0' || s(ue, '2026-12-31') !== 'cerrado:0') malos.push('plazo de la UE mal situado');
+    if (s(null, '2026-12-16') !== 'sin_plazo:0') malos.push('sin plazo no debe dar días');
+  }
   const enMenu = GRUPOS.flatMap((g) => g.codigos);
   for (const s of SECCIONES) if (enMenu.filter((c) => c === s.codigo).length !== 1) malos.push(`la sección ${s.codigo} no está exactamente una vez en el menú`);
   informe('programa y menú', TEMAS.length + SECCIONES.length + 4, malos);

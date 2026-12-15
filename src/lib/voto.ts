@@ -105,3 +105,20 @@ export function puedoVotar(e: EntradaVoto): ResultadoVoto {
       : 'Sin voto no te quedas fuera: puedes informarte, proponer y, si resides legalmente, afiliarte.',
   };
 }
+
+// Fuentes de los pasos comunes a quien ya puede votar. Contrastadas el 16 de diciembre de 2026.
+export const FUENTE_CENSO = { titulo: 'INE · Sede electrónica · Consulta de inscripción en el Censo Electoral', url: 'https://sede.ine.gob.es/tramite/censo_electoral/' };
+export const FUENTE_MESA = { titulo: 'INE · Oficina del Censo Electoral · Procesos electorales', url: 'https://www.ine.es/dyngs/CEL/index.htm?cid=53' };
+
+export interface SituacionPlazo { estado: 'sin_plazo' | 'no_abierto' | 'abierto' | 'cerrado'; dias: number; fecha: string | null }
+/** Dónde cae un día respecto al plazo que devuelve `puedoVotar`. No tiene reloj propio: el día (AAAA-MM-DD) se le pasa. */
+export function situacionPlazo(plazo: string | null, hoy: string): SituacionPlazo {
+  const f = plazo?.match(/\d{4}-\d{2}-\d{2}/g) ?? [];
+  if (!f.length) return { estado: 'sin_plazo', dias: 0, fecha: null };
+  const dia = (s: string) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 86_400_000;
+  const fin = f[f.length - 1];
+  const ini = f.length > 1 ? f[0] : null;
+  if (ini && hoy < ini) return { estado: 'no_abierto', dias: dia(ini) - dia(hoy), fecha: ini };
+  if (hoy > fin) return { estado: 'cerrado', dias: 0, fecha: fin };
+  return { estado: 'abierto', dias: dia(fin) - dia(hoy), fecha: fin };
+}

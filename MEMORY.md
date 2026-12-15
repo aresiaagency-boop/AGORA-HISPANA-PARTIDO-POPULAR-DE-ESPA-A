@@ -127,6 +127,8 @@ Construida la beta completa: consola con 21 secciones, Mission Control en vivo c
 ### 16 de diciembre de 2026 · versión 3.2.0
 - Hay número de versión: `src/lib/version.ts`, `CHANGELOG.md`, campo `version` en `/api/health`, cabecera de la consola y pie del espacio del miembro. 3.0.3 es lo que hay en producción; 3.1.0 (comunidad) y 3.2.0 esperan en la solicitud 3.
 - El espacio del miembro es ahora un camino guiado para poder votar (`CaminoVoto.tsx`): cinco preguntas, una por pantalla, y una ruta con plazo y enlace al INE. Calcula en el dispositivo con `voto.ts`; el servidor no recibe ni guarda las respuestas. La lista de pasos hechos vive en `localStorage`.
+- La ruta dice los días que quedan de plazo (`situacionPlazo` en `voto.ts`, con evals) y avisa si ya cerró. Pasos comunes a quien ya puede votar: consulta del censo en la Sede del INE (`FUENTE_CENSO`) y mesa electoral por tarjeta censal (`FUENTE_MESA`), contrastados el 16 dic.
+- El desplegable de países incluye todos los del acuerdo (también Reino Unido, Noruega, Corea…), no solo Hispanoamérica.
 - «Lo que propone el partido» enseña los temas que la persona marcó en el alta (`TEMAS_POR_INTERES`), cada uno entero; sin temas marcados, los doce.
 - Retirada la barra «Tu participación»: subía al consentir comunicaciones y voluntariado, y eso empuja a consentir.
 - Plazos contrastados el 16 dic con la página del INE: acuerdo de reciprocidad del 1 dic 2026 al 15 ene 2027; UE hasta el 30 dic 2026; municipales el 23 may 2027. Coinciden con `voto.ts`.
