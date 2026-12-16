@@ -68,7 +68,8 @@ export async function limpiarPersona(personaId: string, email: string): Promise<
     const huellas = ids.map((id) => huellaApoyo(id, personaId));
     await q(`DELETE FROM apoyos WHERE huella IN (${huellas.map((_, i) => `$${i + 1}`).join(',')})`, huellas);
   }
-  const publicadasSuyas = await q<{ id: number }>(`SELECT id FROM propuestas WHERE persona_id = $1 AND estado = 'publicada'`, [personaId]);
+  // Cualquier propuesta suya, también una que retiró: pudo estar publicada cuando se preparó el boletín.
+  const publicadasSuyas = await q<{ id: number }>('SELECT id FROM propuestas WHERE persona_id = $1', [personaId]);
   await q('DELETE FROM propuestas WHERE persona_id = $1 OR autor = $2', [personaId, email]);
   // Un boletín sin enviar puede citar el título de una propuesta suya: se descarta y se vuelve a preparar con 19.07.
   if (publicadasSuyas.length) await q(`DELETE FROM correos WHERE estado IN ('borrador','aprobado') AND segmento->>'boletin' = 'true'`);
