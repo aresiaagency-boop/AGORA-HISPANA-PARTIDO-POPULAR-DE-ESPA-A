@@ -246,7 +246,7 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
       <span>{x.titulo}</span><small>{x.tema ?? 'General'} · {dia.format(new Date(x.detectado))}</small>
     </a>
   );
-  const totalBandeja = e.bandeja.afiliados + e.bandeja.piezas + e.bandeja.correos;
+  const totalBandeja = e.bandeja.afiliados + e.bandeja.piezas + e.bandeja.correos + e.bandeja.propuestas;
   const cifra = (rotulo: string, valor: string | number, barra: number | null, clase = '', pie = '') => (
     <div className={`kpi ${clase}`}><span>{rotulo}</span><b>{valor}</b>{barra !== null && <i className="barra-kpi"><i style={{ width: `${Math.max(0, Math.min(100, barra))}%` }} /></i>}{pie && <span className="pie">{pie}</span>}</div>
   );
@@ -271,17 +271,19 @@ export default function MissionControl({ inicial }: { inicial: EstadoVivo }) {
           </div></section>
         <section className="panel"><div className="panel-cab"><h3>Bandeja de decisiones</h3><span className="meta">{totalBandeja}</span></div>
           <div className="panel-cuerpo">
-            <div className="tramos" role="img" aria-label={`Miembros ${e.bandeja.afiliados}, piezas ${e.bandeja.piezas}, correos ${e.bandeja.correos}`}>
+            <div className="tramos" role="img" aria-label={`Miembros ${e.bandeja.afiliados}, piezas ${e.bandeja.piezas}, correos ${e.bandeja.correos}, propuestas ${e.bandeja.propuestas}`}>
               {totalBandeja === 0 ? <i className="vacio" style={{ flex: 1 }} /> : <>
                 {e.bandeja.afiliados > 0 && <i className="t1" style={{ flex: e.bandeja.afiliados }} />}
                 {e.bandeja.piezas > 0 && <i className="t2" style={{ flex: e.bandeja.piezas }} />}
                 {e.bandeja.correos > 0 && <i className="t3" style={{ flex: e.bandeja.correos }} />}
+                {e.bandeja.propuestas > 0 && <i className="t4" style={{ flex: e.bandeja.propuestas }} />}
               </>}
             </div>
-            <div className="tres-cifras">
+            <div className="tres-cifras cuatro">
               <Link href="/consola/afiliados"><b>{e.bandeja.afiliados}</b><span><i className="t1" />Miembros</span></Link>
               <Link href="/consola/estudio-viral"><b>{e.bandeja.piezas}</b><span><i className="t2" />Piezas</span></Link>
               <Link href="/consola/correo"><b>{e.bandeja.correos}</b><span><i className="t3" />Correos</span></Link>
+              <Link href="/consola/voz"><b>{e.bandeja.propuestas}</b><span><i className="t4" />Propuestas</span></Link>
             </div>
           </div></section>
         <section className="panel"><div className="panel-cab"><h3>Embudo de la comunidad</h3><span className="meta">{e.bajas} bajas</span></div>

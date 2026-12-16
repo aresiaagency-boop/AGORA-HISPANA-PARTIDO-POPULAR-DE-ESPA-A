@@ -134,5 +134,13 @@ export async function sembrar(c: Consulta): Promise<void> {
     ],
   );
   await c(`UPDATE personas SET estado = 'aprobado', aprobado_por = 'semilla', aprobado_en = now() WHERE email IN ('demo1@agora.invalid','demo2@agora.invalid','demo3@agora.invalid')`);
+  await c(`INSERT INTO propuestas (autor, titulo, texto, tema, ambito, municipio, estado, decidida_por, decidida_en) VALUES
+    ('semilla', 'Más citas de extranjería en Palma', 'Conseguir cita para renovar la tarjeta tarda meses. Propongo reforzar la oficina de Palma y abrir un turno de tarde.', 'inmigracion', 'Toda España', 'Palma', 'publicada', 'semilla', now()),
+    ('semilla', 'Vivienda asequible para familias que trabajan', 'El alquiler se lleva más de medio sueldo. Propongo más vivienda protegida en alquiler para familias con empleo en el municipio.', 'vivienda', 'Mi municipio', 'Palma', 'publicada', 'semilla', now()),
+    ('semilla', 'Ventanilla única para homologar títulos', 'Homologar un título universitario tarda años. Propongo una ventanilla única con plazo máximo de respuesta.', 'inmigracion', 'Toda España', 'Calvià', 'publicada', 'semilla', now()),
+    ('semilla', 'Cuota reducida el primer año para nuevos autónomos', 'Abrir un negocio cuesta más los primeros meses. Propongo mantener una cuota reducida durante el primer año completo.', 'autonomos', 'Toda España', 'Inca', 'publicada', 'semilla', now()),
+    ('semilla', 'Refuerzo de pediatría en los centros de salud', 'En mi centro de salud no hay pediatra por las tardes. Propongo reforzar pediatría en los municipios con más familias jóvenes.', 'sanidad', 'Baleares', 'Manacor', 'recibida', NULL, NULL)`);
+  for (const [titulo, n] of [['Más citas de extranjería en Palma', 7], ['Vivienda asequible para familias que trabajan', 5], ['Ventanilla única para homologar títulos', 3], ['Cuota reducida el primer año para nuevos autónomos', 2]] as const)
+    await c(`INSERT INTO apoyos (propuesta_id, huella) SELECT p.id, 'semilla-' || g FROM propuestas p, generate_series(1, ${n}) g WHERE p.titulo = '${titulo}' AND p.autor = 'semilla'`);
   await c(`INSERT INTO registro_auditoria (actor, accion, objeto, detalle) VALUES ('sistema', 'semilla', 'demo', '{"nota":"datos de demostración cargados"}')`);
 }

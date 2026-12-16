@@ -52,7 +52,7 @@ async function local(mensaje: string, equipo: boolean, actor: string): Promise<{
   }
   if (/\b(propuesta|propongo|suger)/.test(m)) {
     const r = await uno(`INSERT INTO propuestas (autor, texto) VALUES ($1,$2) RETURNING id`, [actor, mensaje.slice(0, 2000)]);
-    return { texto: `Recibida. La he registrado como propuesta ${r!.id} para el equipo.`, herramienta: 'registrar_propuesta' };
+    return { texto: `Recibida. La he registrado como propuesta ${r!.id} para el equipo.\nPara darle forma, ver cómo encaja con el programa y sumar apoyos, entra en «Creadores de propuestas» (/creadores).`, herramienta: 'registrar_propuesta' };
   }
   const fichas = await buscarFichas(mensaje, 1);
   if (fichas.length) {

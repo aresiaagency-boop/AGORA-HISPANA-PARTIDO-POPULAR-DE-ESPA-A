@@ -526,3 +526,31 @@ h3 { animation: encender 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .camino .tres-cifras div { grid-template-columns: 1fr auto; align-items: center; }
   #camino .panel-cab .meta, #propuestas .panel-cab .meta { display: none; }
 }
+
+/* Creadores de propuestas · barras de una sola serie: marca fina anclada a la izquierda, valor en tinta de texto, pista a cero cuando no hay dato. */
+.barras-lista { display: grid; gap: 14px; align-content: start; }
+.barra-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; align-items: baseline; }
+.barra-fila .nombre { min-width: 0; overflow-wrap: anywhere; }
+.barra-fila .valor { font: 500 14px var(--mono); color: #fff; white-space: nowrap; }
+.barra-fila .pista { grid-column: 1 / -1; height: 10px; border-radius: 0 4px 4px 0; background: rgba(245, 227, 164, 0.09); overflow: hidden; }
+.barra-fila .pista i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--oro); }
+.barra-fila .pie { grid-column: 1 / -1; font-size: 12px; }
+.propuesta { display: grid; gap: 8px; padding: 14px 16px; border-radius: 4px 16px 4px 16px; border: 1px solid rgba(212, 175, 55, 0.28);
+  background: linear-gradient(150deg, rgba(245, 227, 164, 0.07), rgba(38, 97, 156, 0.10) 42%, rgba(5, 5, 8, 0.7));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -12px 20px rgba(0, 0, 0, 0.36), 0 10px 22px rgba(0, 0, 0, 0.42); }
+.propuesta p { overflow-wrap: anywhere; }
+.cifras-creadores div { display: grid; gap: 2px; padding: 10px 12px; border-radius: 3px 12px 3px 12px; border: 1px solid rgba(38, 97, 156, 0.45); background: linear-gradient(160deg, rgba(38, 97, 156, 0.16), rgba(5, 5, 8, 0.6)); }
+.cifras-creadores b { font: 500 22px var(--mono); color: #fff; }
+.cifras-creadores span { font-size: 12px; color: var(--tenue); }
+.creador .pregunta { margin: 4px 0; font-size: 20px; line-height: 1.25; color: #fff; font-weight: 600; }
+.creador .pregunta:focus { outline: none; }
+textarea.escribir { font: 15px/1.5 var(--sans); min-height: 96px; width: 100%; box-sizing: border-box; }
+.creador input, .creador select { width: 100%; box-sizing: border-box; min-height: 46px; }
+.creador .hilo { display: grid; gap: 8px; padding: 12px 14px; border-left: 2px solid var(--oro); background: rgba(38, 97, 156, 0.10); border-radius: 0 12px 12px 0; }
+.creador .hilo > a.boton { justify-self: start; }
+.creador .preguntas { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.tarjeta-dato { display: grid; gap: 6px; padding: 12px 14px; border-radius: 3px 12px 3px 12px; border: 1px solid rgba(38, 97, 156, 0.45); background: linear-gradient(160deg, rgba(38, 97, 156, 0.14), rgba(5, 5, 8, 0.6)); }
+.tarjeta-dato input { width: 100%; box-sizing: border-box; min-height: 46px; }
+.t4 { background: var(--plasma); }
+.tres-cifras.cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 480px) { .cifras-creadores { grid-template-columns: 1fr; } .creador .dos { grid-template-columns: 1fr; } .tres-cifras.cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

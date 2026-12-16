@@ -6,6 +6,8 @@ import { firmaBaja } from '@/lib/auth';
 import { TEMAS, URL_AFILIACION, temasDe } from '@/lib/programa';
 import { VERSION } from '@/lib/version';
 import CaminoVoto from '@/components/CaminoVoto';
+import FichaElectoral from '@/components/FichaElectoral';
+import { publicadas } from '@/lib/propuestas';
 import { MARCA as MARCA_ESPERA, ROTULO as ROTULO_ESPERA, esDemo as ES_DEMO } from '@/lib/modo';
 import { exigirPublico } from '@/lib/guardias';
 import { NOMBRE, ROTULO } from '@/lib/modo';
@@ -52,6 +54,7 @@ export default async function MiEspacio() {
   const wa = (process.env.PEPE_WHATSAPP ?? '').replace(/\D/g, '');
   // Los temas salen de lo que la persona marcó en su alta. No se deduce nada de su origen ni de sus respuestas.
   const intereses = typeof p.intereses === 'string' ? JSON.parse(p.intereses) : p.intereses;
+  const propuestas = await publicadas();
   const marcados = Array.isArray(intereses) ? (intereses as string[]) : [];
   const misTemas = temasDe(marcados);
   return (
@@ -67,6 +70,17 @@ export default async function MiEspacio() {
 
         <section className="panel" id="camino"><div className="panel-cab"><h3>Tu camino para poder votar</h3><span className="meta">paso a paso</span></div><div className="panel-cuerpo pila">
           <CaminoVoto />
+        </div></section>
+
+        <section className="panel" id="ficha"><div className="panel-cab"><h3>Tu ficha electoral</h3><span className="meta">censo y mesa</span></div><div className="panel-cuerpo pila">
+          <FichaElectoral municipio={p.municipio} colegio={p.colegio_electoral} />
+        </div></section>
+
+        <section className="panel" id="creadores"><div className="panel-cab"><h3>Creadores de propuestas</h3><span className="meta">{propuestas.length} publicadas</span></div><div className="panel-cuerpo pila">
+          <p>Convierte una idea en una propuesta con la guía de PEPE, mira cómo encaja con el programa y apoya las de otros miembros.</p>
+          {propuestas.slice(0, 3).map((x) => <div key={x.id} className="linea" style={{ justifyContent: 'space-between' }}><span>{x.titulo}</span><span className="mono tenue">{x.apoyos} {x.apoyos === 1 ? 'apoyo' : 'apoyos'}</span></div>)}
+          {!propuestas.length && <p className="tenue">Todavía no hay propuestas publicadas. La tuya puede ser la primera.</p>}
+          <div className="linea"><Link className="boton primario" href="/creadores">Crear o apoyar una propuesta</Link></div>
         </div></section>
 
         <section className="panel" id="propuestas"><div className="panel-cab"><h3>Lo que propone el partido</h3><span className="meta">programa 2026</span></div><div className="panel-cuerpo pila">

@@ -145,3 +145,15 @@ Construida la beta completa: consola con 21 secciones, Mission Control en vivo c
 - Tercera verificación (commit 863ed52): APTA para fusionar en `main`. Quedan dos huecos menores en las pruebas, sin efecto en el producto: `e2e:camino` no mira el valor de `_rsc` ni lo que cuelga de `/_next/` (un envío escondido ahí pasaría), y los evals no fijan que el resumen de PEPE no diga «ya terminó» el mismo último día.
 - 55 comprobaciones e2e en demo, 25 del camino, 11 de humo en comunidad, 24 mediciones del rótulo.
 - Pendiente: probar el espacio del miembro en `comunidad` con base real (en local no hay Postgres); clave de modelo en Vercel; fusión de la solicitud 3 por el owner.
+
+### 16 de diciembre de 2026 · versión 3.3.0
+- Pedido por el owner: todo lo del afiliado tiene que verse y gestionarse en Dirección, con estadísticas de CRM; un apartado «Creadores de propuestas» con PEPE de guía; comunicación permanente.
+- Migración `005_creadores_de_propuestas`: `propuestas` gana título, tema, ámbito, municipio, `persona_id`, decisión y nota; tabla `apoyos (propuesta_id, huella)`; `personas.colegio_electoral`.
+- Miembro: `/creadores` (crear en dos pasos con la guía, ranking con barras, apoyos por tema, sus propuestas) y, en su espacio, la ficha electoral (dónde comprobar el censo y su mesa y colegio, que anota él). Finalidad de consentimiento nueva: `participacion`, que se puede dar en el mismo gesto de proponer o apoyar.
+- Dirección: sección 13 «Creadores de propuestas» (publicar 13.02, clasificar 13.03, borrar 13.04, recuentos y barras por tema); Miembros abre con el CRM (recuentos por municipio, origen, intereses y consentimientos; buscador; ficha con colegio y propuestas); las propuestas por revisar cuentan en la bandeja de la Visión de Control; `19.07` prepara el boletín semanal en borrador.
+- La guía de PEPE es de reglas (`relacionar` en `creadores.ts`), sin modelo: palabras clave por tema y coincidencias con el texto de las medidas. Con clave de modelo se podría añadir redacción asistida; no está hecho.
+- Semilla de demo: cuatro propuestas publicadas con 17 apoyos y una por revisar, autor `semilla`. `05.07` las retira. Producción no se vuelve a sembrar: allí el apartado nace vacío, con los doce temas a cero.
+- No construido, por línea roja: lista de quién apoya qué; puntuación o «afinidad» por persona; guardar las respuestas del camino para votar; que Dirección cree perfiles o reescriba propuestas; mensajes automáticos que pidan el voto.
+- Lección: una clase CSS nueva con el nombre de una vieja (`.barras` era el minigráfico de la Visión, con altura fija de 64 px) recorta el contenido sin dar error. Buscar el nombre antes de usarlo. El texto de un `h3` sale en mayúsculas por CSS: en pruebas de navegador, comparar sin distinguir mayúsculas.
+- Lección: el ejemplo de carga de una operación se pinta en la página de su sección; una prueba que busca ese mismo texto en el HTML da falso positivo.
+- 69 comprobaciones e2e, 25 del camino, 31 de Creadores y CRM, 11 de humo en comunidad.

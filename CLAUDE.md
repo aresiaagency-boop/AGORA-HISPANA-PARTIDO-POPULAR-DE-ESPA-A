@@ -24,8 +24,9 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 | `npm run build` | Compilación de producción |
 | `npm run check` | typecheck + eval + build. **Obligatorio antes de cada commit** |
 | `npm run n8n` | Regenera el flujo de PEPE (`APP_ORIGEN=https://… npm run n8n`) |
-| `npm run e2e` | 55 comprobaciones de extremo a extremo (en demo). `node scripts/e2e-comunidad.mjs` es el humo del modo comunidad. Necesita la app recién arrancada |
+| `npm run e2e` | 69 comprobaciones de extremo a extremo (en demo). `node scripts/e2e-comunidad.mjs` es el humo del modo comunidad. Necesita la app recién arrancada |
 | `npm run e2e:camino` | 25 comprobaciones del camino para votar en navegador real (demo, con `ALTA_LISTA_PRUEBA=demo1@agora.invalid` y el mismo `AUTH_SECRET`) |
+| `npm run e2e:creadores` | 31 comprobaciones de Creadores de propuestas y del CRM de Dirección en navegador real, con dos sesiones (demo recién arrancada; además `OWNER_EMAIL` y `OWNER_PASSWORD`) |
 | `node scripts/capturas.mjs` | QA visual con capturas (escritorio, tablet, móvil) |
 
 ## Mapa
@@ -39,6 +40,9 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 - `src/lib/observador.ts` + `src/app/api/v1/observador` — AG-02: lista cerrada de fuentes, lectura sin modelo y cron diario (`vercel.json`).
 - `src/lib/version.ts` + `CHANGELOG.md` — versión de la plataforma. La enseñan `/api/health`, la consola y el espacio del miembro.
 - `src/components/CaminoVoto.tsx` — camino guiado para poder votar. Calcula en el dispositivo con `voto.ts`; no envía ni guarda nada, ni respuestas ni casillas.
+- `src/lib/creadores.ts` — guía de PEPE para crear propuestas: relaciona una frase con los temas del programa. Determinista, corre en el navegador.
+- `src/lib/propuestas.ts` + `src/app/api/v1/mi-espacio` — propuestas, apoyos con huella y lo que hace un miembro en su espacio. `src/app/creadores` es su pantalla; la sección 13 de la consola, la de Dirección.
+- `src/components/PanelMiembros.tsx` + vista `Afiliados` — CRM de Dirección: recuentos y ficha de cada miembro.
 - `src/lib/agentes.ts` — las 13 workstations con su estado real. `src/lib/observatorio.ts` — indicadores, solo medidos.
 - `src/components/LivingGoldenOrb.tsx`, `HexagonalGravityField.tsx`, `src/app/orbe.css` — originales de AresiaAgency. **No se rediseñan.**
 - `src/lib/esquema.ts` — migraciones (se aplican solas). `src/lib/semilla.ts` — datos de demo.
@@ -93,6 +97,11 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 - Cada entrega sube `VERSION` (`src/lib/version.ts` y `package.json`) y añade su fila a `CHANGELOG.md`.
 - Un dato de voto vive en `voto.ts` y se usa desde ahí: el camino, «¿Puedo votar?» y PEPE no lo escriben cada uno por su cuenta.
 - El espacio del miembro no pregunta por postura política, gustos ni descontento, y no puntúa a nadie: los temas son los que la persona marca.
+- De un apoyo se guarda una huella (`huellaApoyo`), nunca quién apoya qué, y no se audita. El CRM cuenta; no puntúa ni perfila a nadie.
+- Una propuesta de un miembro no se ve hasta que Dirección la publica (`aprobaciones`). Dirección titula y clasifica; el texto es de quien lo escribió.
+- Dirección no crea perfiles a mano: el alta la hace cada persona con su consentimiento.
+- La guía de Creadores no trocea inmigración ni nacionalidad, y lo que no encaja en el programa es «tema nuevo», no un tema forzado.
+- Si el cambio toca Creadores, propuestas o Miembros: `npm run e2e:creadores` en verde.
 - Cada sesión termina actualizando `MEMORY.md`.
 
 ## Rutinas previstas

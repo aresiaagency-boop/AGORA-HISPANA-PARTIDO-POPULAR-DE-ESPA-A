@@ -2,7 +2,11 @@
 // borrador; aprobar, publicar y enviar son siempre un acto humano registrado.
 import { q, uno, auditar } from './db';
 import { esDemo } from './modo';
-import { puedoVotar, FUENTE_VOTO, PLAZOS } from './voto';
+import { puedoVotar, FUENTE_VOTO, PLAZOS, fechaLarga, hoyMadrid } from './voto';
+import { AMBITOS, TEMA_NUEVO, tituloTema } from './creadores';
+import { TEMAS } from './programa';
+import { limpiarPersona, publicadas } from './propuestas';
+import { ORIGEN } from './modo';
 import { decidir, demandaDeSenales, evaluarHook, generarGuion, puntuar, revisarLimites, type PatronId } from './estudio';
 import { enviarGmail, listaPrueba } from './correo';
 import { observar } from './observador';
@@ -83,6 +87,7 @@ export const MANEJADORES: Record<string, Manejador> = {
     exigir(per, 'No existe ese perfil.');
     const nombre = String(p.nombre ?? per.nombre).trim();
     exigir(nombre.length >= 3, 'El nombre no puede quedar vacío.');
+    if (p.colegio_electoral !== undefined) await q('UPDATE personas SET colegio_electoral = $1 WHERE id = $2', [String(p.colegio_electoral).replace(/\s+/g, ' ').trim().slice(0, 160) || null, per.id]);
     await q('UPDATE personas SET nombre = $1, municipio = $2, pais_origen = $3, telefono = $4 WHERE id = $5', [
       nombre, p.municipio === undefined ? per.municipio : p.municipio || null, p.pais_origen === undefined ? per.pais_origen : p.pais_origen || null,
       p.telefono === undefined ? per.telefono : String(p.telefono).replace(/[^\d+ ]/g, '').slice(0, 20) || null, per.id,
@@ -92,8 +97,9 @@ export const MANEJADORES: Record<string, Manejador> = {
   },
 
   '05.06': async (p, ctx) => {
-    const per = await uno('SELECT id FROM personas WHERE id = $1', [String(p.persona_id)]);
+    const per = await uno('SELECT id, email FROM personas WHERE id = $1', [String(p.persona_id)]);
     exigir(per, 'No existe ese perfil.');
+    await limpiarPersona(per.id, per.email);
     await q('UPDATE personas SET invitado_por = NULL WHERE invitado_por = $1', [per.id]);
     await q('DELETE FROM consentimientos WHERE persona_id = $1', [per.id]);
     await q('DELETE FROM firmas WHERE persona_id = $1', [per.id]);
@@ -103,9 +109,10 @@ export const MANEJADORES: Record<string, Manejador> = {
   },
 
   '05.03': async (p, ctx) => {
-    const persona = await uno('SELECT id FROM personas WHERE email = $1', [String(p.email ?? '').toLowerCase()]);
+    const persona = await uno('SELECT id, email FROM personas WHERE email = $1', [String(p.email ?? '').toLowerCase()]);
     exigir(persona, 'No hay nadie registrado con ese correo.');
-    await q('UPDATE personas SET baja = now() WHERE id = $1', [persona.id]);
+    await q('UPDATE personas SET baja = now(), colegio_electoral = NULL WHERE id = $1', [persona.id]);
+    await limpiarPersona(persona.id, persona.email);
     await q(`INSERT INTO consentimientos (persona_id, finalidad, otorgado, texto_version, texto_hash, origen)
              SELECT $1, finalidad, false, 'baja', 'baja', 'baja' FROM (SELECT DISTINCT finalidad FROM consentimientos WHERE persona_id = $1) f`, [persona.id]);
     await auditar(ctx.actor, 'baja', 'comunidad', { persona: persona.id });
@@ -233,6 +240,64 @@ export const MANEJADORES: Record<string, Manejador> = {
     return { propuesta_id: r!.id, estado: 'recibida' };
   },
 
+  // Publicar es un acto humano: queda en aprobaciones, como una pieza o un correo.
+  '13.02': async (p, ctx) => {
+    const pr = await uno('SELECT * FROM propuestas WHERE id = $1', [Number(p.propuesta_id)]);
+    exigir(pr, 'No existe esa propuesta.');
+    const decision = String(p.decision ?? '');
+    exigir(decision === 'publicar' || decision === 'descartar', 'La decisión es «publicar» o «descartar».');
+    exigir(pr.estado === 'recibida' || pr.estado === 'publicada' || pr.estado === 'descartada', 'Esa propuesta ya no se puede decidir.');
+    const motivo = String(p.motivo ?? '').trim().slice(0, 300) || null;
+    if (decision === 'publicar') exigir(String(pr.titulo ?? '').trim().length >= 8, 'Ponle un título antes de publicarla (operación 13.03).');
+    if (decision === 'descartar') await q('DELETE FROM apoyos WHERE propuesta_id = $1', [pr.id]);
+    const estado = decision === 'publicar' ? 'publicada' : 'descartada';
+    await q('UPDATE propuestas SET estado = $1, decidida_por = $2, decidida_en = now(), nota_direccion = $3 WHERE id = $4', [estado, ctx.actor, motivo, pr.id]);
+    await q(`INSERT INTO aprobaciones (tipo, ref_id, decision, motivo, actor) VALUES ('propuesta',$1,$2,$3,$4)`, [pr.id, decision, motivo, ctx.actor]);
+    await auditar(ctx.actor, decision, 'voz', { propuesta: pr.id });
+    return { propuesta_id: pr.id, estado };
+  },
+
+  // Dirección clasifica y titula; el texto es de quien lo escribió y no se toca.
+  '13.03': async (p, ctx) => {
+    const pr = await uno('SELECT * FROM propuestas WHERE id = $1', [Number(p.propuesta_id)]);
+    exigir(pr, 'No existe esa propuesta.');
+    const titulo = p.titulo === undefined ? pr.titulo : String(p.titulo).replace(/\s+/g, ' ').trim().slice(0, 120) || null;
+    const tema = p.tema === undefined ? pr.tema : String(p.tema) === TEMA_NUEVO || !p.tema ? null : String(p.tema);
+    exigir(tema === null || TEMAS.some((t) => t.id === tema), 'Ese tema no existe.');
+    const ambito = p.ambito === undefined ? pr.ambito : String(p.ambito) || null;
+    exigir(ambito === null || (AMBITOS as readonly string[]).includes(ambito), 'Ese ámbito no existe.');
+    await q('UPDATE propuestas SET titulo = $1, tema = $2, ambito = $3 WHERE id = $4', [titulo, tema, ambito, pr.id]);
+    await auditar(ctx.actor, 'clasificar', 'voz', { propuesta: pr.id, tema });
+    return { propuesta_id: pr.id, estado: pr.estado, tema: tituloTema(tema) };
+  },
+
+  '13.04': async (p, ctx) => {
+    const r = await q('DELETE FROM propuestas WHERE id = $1 RETURNING id', [Number(p.propuesta_id)]);
+    exigir(r.length, 'No existe esa propuesta.');
+    await auditar(ctx.actor, 'borrar', 'voz', { propuesta: Number(p.propuesta_id) });
+    return { estado: 'borrada' };
+  },
+
+  // Boletín: se compone solo con lo que hay en la base y nace en borrador. Enviar sigue pasando por una persona.
+  '19.07': async (_p, ctx) => {
+    const noticias = await q<{ titulo: string; url: string }>(`SELECT titulo, url FROM novedades WHERE tipo = 'oficial' AND detectado > now() - interval '7 days' ORDER BY id DESC LIMIT 5`);
+    const top = (await publicadas()).slice(0, 3);
+    const hoy = hoyMadrid();
+    const plazos = [
+      hoy <= PLAZOS.ueHasta ? `Ciudadanos de la UE: declarar la voluntad de votar hasta el ${fechaLarga(PLAZOS.ueHasta)}.` : null,
+      hoy >= PLAZOS.acuerdoDesde && hoy <= PLAZOS.acuerdoHasta ? `Países con acuerdo de voto: pedir la inscripción en el censo hasta el ${fechaLarga(PLAZOS.acuerdoHasta)}.` : null,
+    ].filter(Boolean);
+    exigir(noticias.length || top.length || plazos.length, 'No hay novedades, propuestas ni plazos que contar esta semana.');
+    const partes = ['Hola:', 'Esto es lo de esta semana en Ágora Hispana.'];
+    if (plazos.length) partes.push(`PLAZOS PARA VOTAR EN LAS MUNICIPALES\n${plazos.map((x) => `· ${x}`).join('\n')}\nTu caso, paso a paso: ${ORIGEN}/mi-espacio\nFuente: INE (${FUENTE_VOTO.url}).`);
+    if (noticias.length) partes.push(`LO ÚLTIMO EN LA WEB DEL PARTIDO POPULAR\n${noticias.map((x) => `· ${x.titulo}\n  ${x.url}`).join('\n')}`);
+    if (top.length) partes.push(`LO QUE MÁS APOYA LA COMUNIDAD\n${top.map((x) => `· ${x.titulo} (${x.apoyos} ${x.apoyos === 1 ? 'apoyo' : 'apoyos'})`).join('\n')}\nPropón la tuya o apoya las de otros: ${ORIGEN}/creadores`);
+    const c = await uno(`INSERT INTO correos (asunto, cuerpo, segmento, estado) VALUES ($1,$2,$3::jsonb,'borrador') RETURNING id`,
+      [`Ágora Hispana · semana del ${fechaLarga(hoy)}`, partes.join('\n\n'), JSON.stringify({ finalidad: 'comunicaciones_politicas', boletin: true })]);
+    await auditar(ctx.actor, 'preparar-boletin', 'gmail', { correo: c!.id, noticias: noticias.length, propuestas: top.length });
+    return { correo_id: c!.id, estado: 'borrador', noticias: noticias.length, propuestas: top.length, plazos: plazos.length };
+  },
+
   '19.02': async (p, ctx) => {
     const f = await uno(`SELECT * FROM fichas WHERE id = $1 AND estado = 'publicada'`, [String(p.ficha_id ?? '')]);
     exigir(f, 'Solo se redacta desde una ficha publicada y verificada.');
@@ -285,7 +350,9 @@ export const MANEJADORES: Record<string, Manejador> = {
   '05.07': async (_p, ctx) => {
     exigir(ctx.rol === 'owner', 'Solo el owner puede retirar los perfiles de prueba.');
     const ids = (await q<{ id: string }>(`SELECT id FROM personas WHERE es_demo AND email LIKE '%@agora.invalid'`)).map((x) => x.id);
+    await q(`DELETE FROM propuestas WHERE autor = 'semilla'`);
     for (const id of ids) {
+      await q(`DELETE FROM propuestas WHERE persona_id = $1`, [id]);
       await q('UPDATE personas SET invitado_por = NULL WHERE invitado_por = $1', [id]);
       await q('DELETE FROM consentimientos WHERE persona_id = $1', [id]);
       await q('DELETE FROM firmas WHERE persona_id = $1', [id]);

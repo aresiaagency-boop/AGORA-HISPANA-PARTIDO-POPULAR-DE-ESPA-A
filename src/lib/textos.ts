@@ -11,6 +11,8 @@ export const FINALIDADES = {
     'Quiero recibir comunicaciones políticas sobre las propuestas del Partido Popular. Sé que esto revela mi interés político y lo consiento expresamente.',
   voluntariado:
     'Quiero que me contacten para colaborar como voluntario o voluntaria.',
+  participacion:
+    'Quiero proponer y apoyar propuestas en Ágora Hispana. Sé que lo que proponga o apoye puede revelar mis opiniones políticas y lo consiento expresamente. Dirección ve quién propone; de cada apoyo se guarda una huella para no contarlo dos veces, no mi nombre.',
 } as const;
 
 export type Finalidad = keyof typeof FINALIDADES;

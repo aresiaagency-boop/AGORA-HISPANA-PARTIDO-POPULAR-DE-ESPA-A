@@ -8,6 +8,8 @@ import { manifiesto } from '../src/lib/orb-events';
 import { leerActualidadPP, leerInforme, leerRss, temaDe } from '../src/lib/observador';
 import { ENLACES_OFICIALES, PROGRAMA, TEMAS, TEMAS_POR_INTERES, sqlFichasPrograma, temasDe } from '../src/lib/programa';
 import { INTERESES } from '../src/lib/textos';
+import { relacionar, tituloTema } from '../src/lib/creadores';
+import { huellaApoyo } from '../src/lib/propuestas';
 import { GRUPOS, SECCIONES } from '../src/lib/secciones';
 import { modoDe, rotuloDe } from '../src/lib/modo';
 
@@ -119,6 +121,26 @@ const informe = (nombre: string, total: number, malos: string[]) => {
     for (const id of TEMAS_POR_INTERES[i] ?? []) if (!TEMAS.some((x) => x.id === id)) malos.push(`«${i}» apunta a un tema que no existe: ${id}`);
   }
   if (temasDe(['Vivienda', 'un interés inventado']).map((x) => x.id).join() !== 'vivienda') malos.push('temasDe no filtra bien');
+  // Guía de PEPE en Creadores: una frase se relaciona con su tema; lo que no encaja es «tema nuevo», no un tema forzado.
+  const primero = (t: string) => relacionar(t)[0]?.tema.id ?? null;
+  const casos: [string, string | null][] = [
+    ['El alquiler en mi barrio se lleva medio sueldo', 'vivienda'], ['Más plazas de FP en Inca para los jóvenes', 'educacion'],
+    ['Que renovar los papeles de extranjería no tarde meses', 'inmigracion'], ['Bajar la cuota a los nuevos autónomos', 'autonomos'],
+    ['No hay pediatra por las tardes en el centro de salud', 'sanidad'], ['Quiero pedir la nacionalidad y tardan años', 'nacionalidad'],
+    ['Más policía en el barrio por los robos', 'seguridad'], ['Subir las pensiones mínimas', 'pensiones'],
+    ['Preparo una fiesta con música', null], ['zzzz qqqq xxxx yyyy', null], ['', null],
+  ];
+  for (const [t, esperado] of casos) if (primero(t) !== esperado) malos.push(`«${t}» debería ir a ${esperado ?? 'tema nuevo'} y va a ${primero(t) ?? 'tema nuevo'}`);
+  // Inmigración y nacionalidad no se trocean: la guía no extrae medidas sueltas de esos temas.
+  for (const r of [...relacionar('papeles de extranjería y arraigo'), ...relacionar('pedir la nacionalidad española')]) if ((r.tema.id === 'inmigracion' || r.tema.id === 'nacionalidad') && (r.medidas.length || !r.entero)) malos.push(`la guía extrae medidas sueltas de ${r.tema.id}`);
+  if (!relacionar('El alquiler de la vivienda está muy caro').some((r) => r.tema.id === 'vivienda' && !r.entero && r.medidas.length > 0)) malos.push('vivienda sí enseña medidas del programa');
+  const sueldo = relacionar('El alquiler en mi barrio se lleva medio sueldo').find((r) => r.tema.id === 'vivienda');
+  if (!sueldo || sueldo.medidas.length === 0 || (!sueldo.coinciden && String(sueldo.medidas[0][0]) !== String(sueldo.tema.medidas[0][0]))) malos.push('sin palabras en común, la guía enseña las primeras medidas del tema en su orden');
+  if (relacionar('alquiler, impuestos, pensiones, sanidad, colegio y policía').length > 3) malos.push('la guía enseña como mucho tres temas');
+  if (tituloTema(null) !== 'Tema nuevo' || tituloTema('vivienda') !== 'Vivienda') malos.push('tituloTema no nombra bien');
+  // La huella de un apoyo no lleva el identificador de la persona y cambia con la persona y con la propuesta.
+  const h = huellaApoyo(7, '11111111-2222-3333-4444-555555555555');
+  if (h !== huellaApoyo(7, '11111111-2222-3333-4444-555555555555') || h === huellaApoyo(8, '11111111-2222-3333-4444-555555555555') || h === huellaApoyo(7, '99999999-2222-3333-4444-555555555555') || /1111|5555/.test(h) || h.length < 24) malos.push('la huella de apoyo no es estable, única y opaca');
   const mapa = { 'Voto y censo': [], Nacionalidad: ['nacionalidad'], 'Homologación de títulos': ['inmigracion'], Vivienda: ['vivienda'], 'Empleo y autónomos': ['empleo', 'autonomos'], 'Familia y educación': ['familia', 'educacion'] };
   if (JSON.stringify(TEMAS_POR_INTERES) !== JSON.stringify(mapa)) malos.push('el mapa de intereses a temas ha cambiado sin cambiar su evaluación');
   {
