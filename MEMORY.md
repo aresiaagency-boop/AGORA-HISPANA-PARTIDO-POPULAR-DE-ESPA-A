@@ -142,5 +142,6 @@ Construida la beta completa: consola con 21 secciones, Mission Control en vivo c
 - Un subagente que usa Write o Edit se queda esperando un permiso: en el encargo hay que pedirle que escriba solo con Bash.
 - `scripts/rotulo-movil.mjs` entra con la contraseña del owner: solo funciona con la app en demo.
 - Segunda verificación (commit ce72fb6): APTA CON RESERVAS. Reservas atendidas después: «¿Puedo votar?» y PEPE no sabían que un plazo había cerrado (ahora los tres usan `leerVoto`/`resumenVoto(hoy)`); la prueba de privacidad del camino era estrecha (ahora vigila cookies, IndexedDB, cachés y toda petición que no sea una precarga de página); texto del plazo cerrado más claro según la vía (`via` en `ResultadoVoto`); pasado el día de votación ya no dice «vota el…».
+- Tercera verificación (commit 863ed52): APTA para fusionar en `main`. Quedan dos huecos menores en las pruebas, sin efecto en el producto: `e2e:camino` no mira el valor de `_rsc` ni lo que cuelga de `/_next/` (un envío escondido ahí pasaría), y los evals no fijan que el resumen de PEPE no diga «ya terminó» el mismo último día.
 - 55 comprobaciones e2e en demo, 25 del camino, 11 de humo en comunidad, 24 mediciones del rótulo.
 - Pendiente: probar el espacio del miembro en `comunidad` con base real (en local no hay Postgres); clave de modelo en Vercel; fusión de la solicitud 3 por el owner.
