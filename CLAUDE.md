@@ -24,7 +24,9 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 | `npm run build` | Compilación de producción |
 | `npm run check` | typecheck + eval + build. **Obligatorio antes de cada commit** |
 | `npm run n8n` | Regenera el flujo de PEPE (`APP_ORIGEN=https://… npm run n8n`) |
-| `npm run e2e` | 51 comprobaciones de extremo a extremo (en demo). `node scripts/e2e-comunidad.mjs` es el humo del modo comunidad. Necesita la app recién arrancada |
+| `npm run e2e` | 78 comprobaciones de extremo a extremo (en demo). `node scripts/e2e-comunidad.mjs` es el humo del modo comunidad. Necesita la app recién arrancada |
+| `npm run e2e:camino` | 25 comprobaciones del camino para votar en navegador real (demo, con `ALTA_LISTA_PRUEBA=demo1@agora.invalid` y el mismo `AUTH_SECRET`) |
+| `npm run e2e:creadores` | 33 comprobaciones de Creadores de propuestas y del CRM de Dirección en navegador real, con dos sesiones (demo recién arrancada; además `OWNER_EMAIL` y `OWNER_PASSWORD`) |
 | `node scripts/capturas.mjs` | QA visual con capturas (escritorio, tablet, móvil) |
 
 ## Mapa
@@ -36,6 +38,11 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 - `src/lib/orb-events.ts` — contrato de la orbe y tabla evento → estado. `src/app/api/v1/eventos` — flujo SSE.
 - `src/lib/programa.ts` — programa 2026 del partido por temas, con número de medida. De ahí salen `/programa` y las fichas `prog26-*`.
 - `src/lib/observador.ts` + `src/app/api/v1/observador` — AG-02: lista cerrada de fuentes, lectura sin modelo y cron diario (`vercel.json`).
+- `src/lib/version.ts` + `CHANGELOG.md` — versión de la plataforma. La enseñan `/api/health`, la consola y el espacio del miembro.
+- `src/components/CaminoVoto.tsx` — camino guiado para poder votar. Calcula en el dispositivo con `voto.ts`; no envía ni guarda nada, ni respuestas ni casillas.
+- `src/lib/creadores.ts` — guía de PEPE para crear propuestas: relaciona una frase con los temas del programa. Determinista, corre en el navegador.
+- `src/lib/propuestas.ts` + `src/app/api/v1/mi-espacio` — propuestas, apoyos con huella y lo que hace un miembro en su espacio. `src/app/creadores` es su pantalla; la sección 13 de la consola, la de Dirección.
+- `src/components/PanelMiembros.tsx` + vista `Afiliados` — CRM de Dirección: recuentos y ficha de cada miembro.
 - `src/lib/agentes.ts` — las 13 workstations con su estado real. `src/lib/observatorio.ts` — indicadores, solo medidos.
 - `src/components/LivingGoldenOrb.tsx`, `HexagonalGravityField.tsx`, `src/app/orbe.css` — originales de AresiaAgency. **No se rediseñan.**
 - `src/lib/esquema.ts` — migraciones (se aplican solas). `src/lib/semilla.ts` — datos de demo.
@@ -81,11 +88,23 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 
 ## Reglas de revisión
 - `npm run check` en verde. Los evals nuevos acompañan a cada regla nueva.
+- Si el cambio toca el espacio del miembro, «¿Puedo votar?» o `voto.ts`: `npm run e2e:camino` en verde.
 - Si el cambio toca una pantalla: capturas en escritorio (1440×900), tablet (1180×820 y 820×1180) y móvil (390×844), y comparación con `docs/referencias/mission-control.md`.
 - Maker y Verifier son agentes distintos: quien hace el cambio no lo da por bueno. El Verifier arranca la app, ejecuta evals y capturas, y revisa logs.
 - El Verifier trabaja en su propio worktree y en otro puerto: `pkill -f next-server` mata los servidores de todos los agentes del directorio.
 - Trabajo en paralelo: un worktree por agente (`git worktree add ../agora-<tarea> -b <rama>`).
 - Modelo según el trabajo: Fable 5 planifica · Sonnet edita en masa · Haiku puntúa evals · Opus para casos difíciles.
+- Cada entrega sube `VERSION` (`src/lib/version.ts` y `package.json`) y añade su fila a `CHANGELOG.md`.
+- Un dato de voto vive en `voto.ts` y se usa desde ahí: el camino, «¿Puedo votar?» y PEPE no lo escriben cada uno por su cuenta.
+- El espacio del miembro no pregunta por postura política, gustos ni descontento, y no puntúa a nadie: los temas son los que la persona marca.
+- De un apoyo se guarda una huella (`huellaApoyo`), sin persona y sin fecha, y no se audita ni se escribe en logs. El CRM cuenta; no puntúa ni perfila a nadie. Ningún texto promete anonimato absoluto: quien tiene la base y `AUTH_SECRET` puede recalcular la huella, y eso se dice.
+- `AUTH_SECRET` no se rota con apoyos registrados: las huellas dejarían de reconocerse.
+- PEPE no guarda propuestas con el correo de quien escribe: guía a Creadores. Lo que llega por PEPE o WhatsApp es buzón y no se publica (`publicable`).
+- La baja y el borrado eliminan las propuestas de la persona con su texto, sus apoyos, su colegio y sus conversaciones con PEPE (`limpiarPersona`). Una tabla nueva con datos de personas se añade ahí.
+- Una propuesta de un miembro no se ve hasta que Dirección la publica (`aprobaciones`). Dirección clasifica por tema y ámbito; el título y el texto son de quien los escribió y no se cambian.
+- Dirección no crea perfiles a mano: el alta la hace cada persona con su consentimiento.
+- La guía de Creadores no trocea inmigración ni nacionalidad, y lo que no encaja en el programa es «tema nuevo», no un tema forzado.
+- Si el cambio toca Creadores, propuestas o Miembros: `npm run e2e:creadores` en verde.
 - Cada sesión termina actualizando `MEMORY.md`.
 
 ## Rutinas previstas

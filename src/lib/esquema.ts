@@ -297,4 +297,26 @@ CREATE TABLE informes_ia (
 );
 ` + sqlFichasPrograma(),
   },
+  {
+    // 3.3.0 · Creadores de propuestas: la propuesta gana título, tema y ámbito; de un apoyo se guarda una huella, no un nombre.
+    // El apoyo no lleva fecha a propósito: con la del consentimiento se podría deducir de quién es.
+    id: '005_creadores_de_propuestas',
+    sql: `
+ALTER TABLE propuestas ADD COLUMN IF NOT EXISTS titulo text;
+ALTER TABLE propuestas ADD COLUMN IF NOT EXISTS tema text;
+ALTER TABLE propuestas ADD COLUMN IF NOT EXISTS ambito text;
+ALTER TABLE propuestas ADD COLUMN IF NOT EXISTS municipio text;
+ALTER TABLE propuestas ADD COLUMN IF NOT EXISTS persona_id uuid;
+ALTER TABLE propuestas ADD COLUMN IF NOT EXISTS decidida_por text;
+ALTER TABLE propuestas ADD COLUMN IF NOT EXISTS decidida_en timestamptz;
+ALTER TABLE propuestas ADD COLUMN IF NOT EXISTS nota_direccion text;
+CREATE TABLE IF NOT EXISTS apoyos (
+  propuesta_id integer NOT NULL REFERENCES propuestas(id) ON DELETE CASCADE,
+  huella text NOT NULL,
+  PRIMARY KEY (propuesta_id, huella)
+);
+ALTER TABLE apoyos DROP COLUMN IF EXISTS creado;
+ALTER TABLE personas ADD COLUMN IF NOT EXISTS colegio_electoral text;
+`,
+  },
 ];

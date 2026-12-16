@@ -82,8 +82,10 @@ ok((await fetch(`${B}/api/v1/operaciones/05.01`, { method: 'POST', headers: { co
 
 // 4 · Afiliados: alta en espera, aprobación, edición y borrado
 {
-  const alta = await json('/api/v1/alta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nombre: 'Ana Prueba Demo', finalidades: { comunicaciones_politicas: true } }) });
+  const alta = await json('/api/v1/alta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nombre: 'Ana Prueba Demo', intereses: ['Vivienda'], finalidades: { comunicaciones_politicas: true } }) });
   ok(alta.cuerpo?.ok === true, 'alta');
+  const miPend = await json('/api/v1/mi-espacio', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ accion: 'proponer', titulo: 'Propuesta de un perfil pendiente', texto: 'Un perfil que espera aprobación no puede proponer nada todavía.', tema: 'nuevo', ambito: 'Baleares', acepto: true }) });
+  ok(miPend.status === 403, 'un perfil pendiente no puede proponer', JSON.stringify(miPend));
   ok((await json('/api/v1/alta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nombre: 'Ana Prueba Demo', finalidades: {} }) })).status === 400, 'sin consentimiento no hay alta');
   const lista = (await op('05.01')).resultado.personas;
   ok(lista.some((p) => p.nombre === 'Ana Prueba Demo'), 'el perfil aparece en el panel');
@@ -94,8 +96,46 @@ ok((await fetch(`${B}/api/v1/operaciones/05.01`, { method: 'POST', headers: { co
   ok(!!id, 'la sección Afiliados VIP responde');
   if (id) {
     ok((await op('05.04', { persona_id: id, decision: 'aprobar' })).resultado?.estado === 'aprobado', 'aprobar afiliado');
+    // 3.2.0 · El espacio del miembro aprobado es un camino guiado y solo enseña los temas que la persona eligió.
+    const esp = await (await fetch(`${B}/mi-espacio`, { headers: cab() })).text();
+    ok(esp.includes('Tu camino para poder votar') && /Pregunta (<!-- -->)?1/.test(esp) && esp.includes('¿Tienes la nacionalidad española?'), 'el HTML del espacio del miembro trae el camino en su primera pregunta (el recorrido lo prueba e2e:camino)', `${esp.length} bytes`);
+    ok(esp.includes('/programa#vivienda') && !esp.includes('/programa#sanidad'), 'con «Vivienda» marcada, el espacio enlaza ese tema y no los demás');
+    ok(!/Tu participación/.test(esp), 'no vuelve la barra «Tu participación»');
+    // 3.3.0 · Creadores de propuestas por la API del miembro: consentimiento, puerta humana y apoyo que se puede retirar.
+    const mi = (carga) => json('/api/v1/mi-espacio', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(carga) });
+    const nueva = { accion: 'proponer', titulo: 'Más frecuencia de autobús entre barrios', texto: 'El autobús pasa cada cuarenta minutos. Propongo duplicar la frecuencia en hora punta.', tema: 'nuevo', ambito: 'Mi municipio' };
+    ok((await mi(nueva)).status === 400, 'sin consentimiento expreso no se registra una propuesta');
+    ok((await mi({ accion: 'apoyar', propuesta_id: 1 })).status === 400, 'sin consentimiento expreso no se apoya una propuesta publicada');
+    for (const malo of ['abc', 1.5, -1, 1e12, null, {}]) { const r = await mi({ accion: 'apoyar', propuesta_id: malo, acepto: true }); if (r.status !== 404) { ok(false, 'un identificador que no es un entero válido se rechaza sin error interno', `${JSON.stringify(malo)} → ${r.status}`); break; } if (malo !== null && typeof malo === 'object') ok(true, 'un identificador que no es un entero válido se rechaza sin error interno'); }
+    ok((await mi({ ...nueva, titulo: '\u200B'.repeat(12), acepto: true })).status === 400, 'un título de caracteres invisibles no vale');
+    const prop = await mi({ ...nueva, acepto: true });
+    ok(prop.status === 200 && prop.cuerpo?.estado === 'recibida', 'con consentimiento la propuesta queda en revisión', JSON.stringify(prop.cuerpo));
+    const pid = prop.cuerpo?.propuesta_id;
+    ok((await mi({ accion: 'apoyar', propuesta_id: pid })).status === 404, 'una propuesta sin publicar no se puede apoyar');
+    ok(!(await (await fetch(`${B}/creadores`, { headers: cab() })).text()).includes('Más frecuencia de autobús entre barrios</b></span>'), 'lo que Dirección no ha publicado no sale en el ranking');
+    const pub = await op('13.02', { propuesta_id: pid, decision: 'publicar' });
+    ok(pub.resultado?.estado === 'publicada' && Number.isInteger(pub.resultado?.aprobacion_id), 'Dirección publica la propuesta y la decisión queda en aprobaciones', JSON.stringify(pub.resultado));
+    ok((await op('13.03', { propuesta_id: pid, titulo: 'Apoyamos sin reservas otra cosa distinta' })).status === 400, 'Dirección no cambia el título que escribió un miembro');
+    await op('13.03', { propuesta_id: pid, texto: 'TEXTO REESCRITO POR DIRECCION', tema: 'vivienda' });
+    const voz = await (await fetch(`${B}/consola/voz`, { headers: cab() })).text();
+    ok(voz.includes('El autobús pasa cada cuarenta minutos') && !voz.includes('TEXTO REESCRITO POR DIRECCION') && voz.includes('Más frecuencia de autobús entre barrios'), 'clasificar no toca ni el título ni el texto del miembro');
+    const buzon = await op('13.01', { texto: 'Propuesta escrita por el equipo desde la consola.' });
+    const pp = await json('/api/v1/pepe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mensaje: 'Propongo que PEPE no guarde esto con mi nombre' }) });
+    ok(pp.cuerpo?.herramienta === 'guiar_a_creadores' && !(await (await fetch(`${B}/consola/voz`, { headers: cab() })).text()).includes('PEPE no guarde esto'), 'PEPE no registra propuestas con el correo de quien escribe: guía a Creadores', JSON.stringify(pp.cuerpo));
+    ok(Number.isInteger(buzon.resultado?.propuesta_id), 'el equipo sí puede anotar una propuesta en el buzón');
+    const ap1 = await mi({ accion: 'apoyar', propuesta_id: pid });
+    const ap2 = await mi({ accion: 'apoyar', propuesta_id: pid });
+    ok(ap1.cuerpo?.apoyos === 1 && ap1.cuerpo?.mio === true && ap2.cuerpo?.apoyos === 0 && ap2.cuerpo?.mio === false, 'el apoyo cuenta una vez por persona y se puede retirar', JSON.stringify([ap1.cuerpo, ap2.cuerpo]));
+    ok((await mi({ accion: 'colegio', texto: 'Sección 012, mesa B, CEIP de prueba' })).cuerpo?.colegio === 'Sección 012, mesa B, CEIP de prueba', 'el miembro anota su colegio electoral');
+    const crm = await (await fetch(`${B}/consola/afiliados`, { headers: cab() })).text();
+    ok(crm.includes('Sección 012, mesa B, CEIP de prueba') && crm.includes('Más frecuencia de autobús entre barrios'), 'Dirección ve en la ficha del miembro su colegio electoral y sus propuestas');
+    ok(crm.includes('CRM de la comunidad') && crm.includes('Por municipio') && crm.includes('Consentimientos vigentes') && crm.includes('Intereses marcados'), 'Miembros abre con el CRM: recuentos por municipio, origen, intereses y consentimientos');
     ok((await op('05.05', { persona_id: id, nombre: 'Ana Prueba Editada', telefono: '+34 600 000 000' })).status === 200, 'editar afiliado');
+    await mi({ accion: 'apoyar', propuesta_id: pid });
     ok((await op('05.06', { persona_id: id })).resultado?.estado === 'borrado', 'borrar afiliado');
+    const tras = await (await fetch(`${B}/consola/voz`, { headers: cab() })).text();
+    ok(!tras.includes('Más frecuencia de autobús entre barrios') && !tras.includes('El autobús pasa cada cuarenta minutos'), 'al borrar a la persona se borran sus propuestas, con su texto');
+    ok(!(await (await fetch(`${B}/consola/pepe`, { headers: cab() })).text()).includes('PEPE no guarde esto'), 'al borrar a la persona se borran también sus conversaciones con PEPE');
   }
   ok((await json('/api/v1/baja', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ e: 'demo1@agora.invalid', t: 'falsa' }) })).status === 400, 'baja con firma falsa rechazada');
 }
@@ -129,12 +169,30 @@ ok((await fetch(`${B}/privacidad`)).status === 200, 'la privacidad se lee sin se
   ok((await fetch(`${B}/consola/programa`, { headers: cab() })).status === 200, 'pantalla programa');
 }
 
-for (const cabeceras of [{}, { RSC: '1' }, { RSC: '1', 'Next-Router-State-Tree': encodeURIComponent(JSON.stringify(['', { children: ['consola', { children: ['afiliados', { children: ['__PAGE__', {}] }] }] }, null, null, true])) }]) {
-  const r = await fetch(`${B}/consola/afiliados`, { redirect: 'manual', headers: cabeceras });
-  const cuerpo = await r.text();
-  ok(!/@agora\.invalid|Ana Prueba|demo\d@/.test(cuerpo) && r.status !== 200, `la consola no entrega datos sin sesión (${Object.keys(cabeceras).join('+') || 'navegador'})`, `${r.status} · ${cuerpo.length} bytes`);
+// La consola no entrega datos sin sesión: ni en el cuerpo de la redirección, ni siguiéndola, ni pidiendo el fragmento RSC.
+for (const [nombre, cabeceras, seguir] of [['cuerpo de la redirección', {}, 'manual'], ['navegación completa', {}, 'follow'], ['fragmento RSC', { RSC: '1' }, 'follow']]) {
+  for (const ruta of ['/consola', '/consola/afiliados', '/consola/comunidad', '/consola/correo']) {
+    const r = await fetch(`${B}${ruta}`, { redirect: seguir, headers: cabeceras });
+    const cuerpo = await r.text();
+    if (/@agora\.invalid|Ana Prueba|demo\d@|owner@/.test(cuerpo)) { ok(false, `la consola no entrega datos sin sesión (${nombre})`, `${ruta} · ${r.status} · ${cuerpo.length} bytes`); break; }
+    if (ruta === '/consola/correo') ok(true, `la consola no entrega datos sin sesión (${nombre})`);
+  }
+}
+{
+  const sin = await fetch(`${B}/api/v1/mi-espacio`, { method: 'POST', headers: { origin: B, 'content-type': 'application/json' }, body: JSON.stringify({ accion: 'apoyar', propuesta_id: 1 }) });
+  ok(sin.status === 401, 'sin sesión no se propone ni se apoya');
+  const bol = await op('19.07');
+  ok(bol.status === 200 && bol.resultado?.estado === 'borrador', 'el boletín nace en borrador, a la espera de una persona', JSON.stringify(bol));
+  const est = (await json('/api/v1/estado')).cuerpo;
+  ok(typeof est?.bandeja?.propuestas === 'number' && est.bandeja.propuestas >= 1, 'las propuestas por revisar cuentan en la bandeja de decisiones', JSON.stringify(est?.bandeja));
 }
 ok((await op('05.07')).resultado?.estado === 'retirados', 'el owner retira los perfiles de prueba');
+ok(!(await (await fetch(`${B}/consola/voz`, { headers: cab() })).text()).includes('Ventanilla única para homologar títulos'), 'las propuestas ficticias de la semilla se van con los perfiles de prueba');
+{
+  const salud = (await json('/api/health')).cuerpo;
+  const paquete = JSON.parse((await import('node:fs')).readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+  ok(salud?.version === paquete, '/api/health da la misma versión que package.json', `${JSON.stringify(salud)} · paquete ${paquete}`);
+}
 
 console.log(fallos ? `\n${fallos} comprobaciones fallan.` : '\nTodas las comprobaciones pasan.');
 process.exit(fallos ? 1 : 0);

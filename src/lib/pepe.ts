@@ -2,7 +2,7 @@
 // si no, o si n8n falla, responde en modo local con intenciones deterministas.
 import { q, uno, auditar, emitir, nuevaCorrelacion } from './db';
 import { buscarFichas } from './operaciones';
-import { PLAZOS, ELECCIONES } from './voto';
+import { hoyMadrid, resumenVoto } from './voto';
 
 export interface RespuestaPepe { texto: string; herramienta: string | null; modo: 'n8n' | 'local' }
 
@@ -46,13 +46,13 @@ async function local(mensaje: string, equipo: boolean, actor: string): Promise<{
   }
   if (/\b(vot|censo|cere|elecci)/.test(m)) {
     return {
-      texto: `Depende de tu nacionalidad y de tus años de residencia legal. Las municipales son el ${ELECCIONES.municipales}. Si tu país tiene acuerdo de voto (Bolivia, Chile, Colombia, Ecuador, Paraguay o Perú) y llevas cinco años de residencia legal, tienes que pedir tu inscripción en el censo entre el ${PLAZOS.acuerdoDesde} y el ${PLAZOS.acuerdoHasta}. Compruébalo en un minuto en «¿Puedo votar?» (/puedo-votar).\nFuente: INE, censo electoral de extranjeros.`,
+      texto: resumenVoto(hoyMadrid()),
       herramienta: 'puedo_votar',
     };
   }
   if (/\b(propuesta|propongo|suger)/.test(m)) {
-    const r = await uno(`INSERT INTO propuestas (autor, texto) VALUES ($1,$2) RETURNING id`, [actor, mensaje.slice(0, 2000)]);
-    return { texto: `Recibida. La he registrado como propuesta ${r!.id} para el equipo.`, herramienta: 'registrar_propuesta' };
+    // No se guarda aquí: una propuesta con nombre necesita el consentimiento expreso y pasa por Dirección, y eso ocurre en Creadores.
+    return { texto: 'Buena idea para una propuesta. Para que cuente, dale forma en «Creadores de propuestas» (/creadores): ahí la relaciono con los temas del programa, la revisa Dirección y puede sumar apoyos de otros miembros.', herramienta: 'guiar_a_creadores' };
   }
   const fichas = await buscarFichas(mensaje, 1);
   if (fichas.length) {

@@ -12,6 +12,13 @@ import Accion from '@/components/Accion';
 import ChatPepe from '@/components/ChatPepe';
 import FormVoto from '@/components/FormVoto';
 import FichaAfiliado from '@/components/FichaAfiliado';
+import FichaPropuesta from '@/components/FichaPropuesta';
+import PanelMiembros from '@/components/PanelMiembros';
+import { FINALIDADES, INTERESES, NOMBRE_FINALIDAD } from '@/lib/textos';
+import { tituloTema } from '@/lib/creadores';
+import { TEMAS } from '@/lib/programa';
+import { porTemas, publicable } from '@/lib/propuestas';
+import { ORIGEN } from '@/lib/modo';
 import { AGENTES } from '@/lib/agentes';
 import { kpis } from '@/lib/observatorio';
 
@@ -131,17 +138,56 @@ async function Workstations() {
 
 async function Afiliados() {
   const filas = await q(`SELECT p.*, (SELECT string_agg(x.finalidad, ', ') FROM (SELECT DISTINCT ON (finalidad) finalidad, otorgado FROM consentimientos WHERE persona_id = p.id ORDER BY finalidad, id DESC) x WHERE x.otorgado) AS finalidades,
-    (SELECT count(*)::int FROM firmas f WHERE f.persona_id = p.id) AS firmas, (SELECT count(*)::int FROM personas i WHERE i.invitado_por = p.id) AS invitados
+    (SELECT count(*)::int FROM firmas f WHERE f.persona_id = p.id) AS firmas, (SELECT count(*)::int FROM personas i WHERE i.invitado_por = p.id) AS invitados,
+    (SELECT count(*)::int FROM propuestas pr WHERE pr.persona_id = p.id) AS propuestas, (SELECT count(*)::int FROM propuestas pr WHERE pr.persona_id = p.id AND pr.estado = 'publicada') AS publicadas
     FROM personas p ORDER BY (p.estado = 'pendiente') DESC, p.creada DESC`);
   const pend = filas.filter((f) => f.estado === 'pendiente' && !f.baja).length;
+  const suyas = await q<{ persona_id: string; id: number; titulo: string | null; estado: string }>('SELECT persona_id, id, titulo, estado FROM propuestas WHERE persona_id IS NOT NULL ORDER BY id DESC');
+  const lista = (v: unknown): string[] => { const x = typeof v === 'string' ? JSON.parse(v) : v; return Array.isArray(x) ? (x as string[]) : []; };
+  // CRM de Dirección: todo se cuenta sobre los perfiles activos (sin baja), ahora, en la base. Recuentos, no puntuaciones de personas.
+  const activos = filas.filter((f) => !f.baja);
+  const aprobados = activos.filter((f) => f.estado === 'aprobado');
+  const semana = Date.now() - 7 * 86_400_000;
+  const cuenta = (valores: (string | null)[]): [string, number][] => {
+    const m = new Map<string, number>();
+    for (const x of valores) m.set(x || 'Sin indicar', (m.get(x || 'Sin indicar') ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  };
+  const cifras: [string, number][] = [
+    ['Miembros aprobados', aprobados.length], ['Esperan aprobación', pend], ['Altas en 7 días', activos.filter((f) => new Date(f.creada).getTime() > semana).length],
+    ['Bajas', filas.length - activos.length], ['Han propuesto', activos.filter((f) => f.propuestas > 0).length], ['Con colegio anotado', activos.filter((f) => f.colegio_electoral).length],
+  ];
+  const grupos: [string, string, [string, number][]][] = [
+    ['Por municipio', 'perfiles activos', cuenta(activos.map((f) => f.municipio))],
+    ['Por país de origen', 'lo indica cada persona, si quiere', cuenta(activos.map((f) => f.pais_origen))],
+    ['Intereses marcados', 'una persona puede marcar varios', INTERESES.map((i): [string, number] => [i, activos.filter((f) => lista(f.intereses).includes(i)).length])],
+    ['Consentimientos vigentes', 'por finalidad', Object.keys(FINALIDADES).map((k): [string, number] => [NOMBRE_FINALIDAD[k] ?? k, activos.filter((f) => String(f.finalidades ?? '').split(', ').includes(k)).length])],
+  ];
   return (
-    <Panel titulo="Miembros de la comunidad" meta={`${pend} esperan aprobación · ${filas.length} en total`}>
-      <p className="nota">Quien se registra con Google queda en espera hasta que Dirección lo aprueba. Mientras tanto no recibe comunicaciones ni ve su espacio completo.</p>
-      {filas.map((f) => (
-        <FichaAfiliado key={f.id} p={{ id: f.id, nombre: f.nombre, email: f.email, municipio: f.municipio, pais_origen: f.pais_origen, telefono: f.telefono, estado: f.estado, baja: !!f.baja, es_demo: f.es_demo,
-          finalidades: f.finalidades, interes: f.interes_afiliacion, firmas: f.firmas, invitados: f.invitados, alta: fecha.format(new Date(f.creada)), aprobado_por: f.aprobado_por }} />
-      ))}
-    </Panel>
+    <>
+      <Panel titulo="CRM de la comunidad" meta="contado en la base, ahora">
+        <div className="kpis" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>{cifras.map(([t, n]) => <div key={t} className="kpi"><span>{t}</span><b>{n}</b></div>)}</div>
+        <p className="nota">Son recuentos de lo que cada persona ha dado con su consentimiento. No hay puntuación ni perfil político de nadie. De los apoyos a propuestas la consola enseña el total por propuesta y por tema, nunca quién apoya qué: de cada apoyo se guarda una huella, no un nombre. Las respuestas del camino para votar no se guardan.</p>
+      </Panel>
+      <div className="dos">
+        {grupos.map(([titulo, meta, datos]) => { const max = Math.max(0, ...datos.map((d) => d[1])); return (
+          <Panel key={titulo} titulo={titulo} meta={meta}>
+            {!datos.length && <p className="tenue">Sin datos todavía.</p>}
+            <div className="barras-lista">{datos.map(([n, v]) => (
+              <div key={n} className="barra-fila"><span className="nombre">{n}</span><span className="valor">{v}</span>
+                <div className="pista" role="img" aria-label={`${n}: ${v}`} title={`${n}: ${v}`}><i style={{ width: `${max > 0 ? (v / max) * 100 : 0}%` }} /></div></div>
+            ))}</div>
+          </Panel>
+        ); })}
+      </div>
+      <Panel titulo="Miembros de la comunidad" meta={`${pend} esperan aprobación · ${filas.length} en total`}>
+        <p className="nota">Quien se registra con Google queda en espera hasta que Dirección lo aprueba. Mientras tanto no recibe comunicaciones ni ve su espacio completo.</p>
+        <p className="nota">Para sumar a alguien, comparte el enlace de alta: <span className="mono">{ORIGEN}/alta</span>. El alta la hace cada persona con su cuenta y su consentimiento: Dirección no crea perfiles a mano.</p>
+        <PanelMiembros miembros={filas.map((f) => ({ colegio: f.colegio_electoral, propuestas: f.propuestas, publicadas: f.publicadas, intereses: lista(f.intereses), lista: suyas.filter((x) => x.persona_id === f.id).map((x) => ({ id: x.id, titulo: x.titulo, estado: x.estado })),
+          aprobado_en: f.aprobado_en ? fecha.format(new Date(f.aprobado_en)) : null, id: f.id, nombre: f.nombre, email: f.email, municipio: f.municipio, pais_origen: f.pais_origen, telefono: f.telefono, estado: f.estado, baja: !!f.baja, es_demo: f.es_demo,
+          finalidades: f.finalidades, interes: f.interes_afiliacion, firmas: f.firmas, invitados: f.invitados, alta: fecha.format(new Date(f.creada)), aprobado_por: f.aprobado_por }))} />
+      </Panel>
+    </>
   );
 }
 
@@ -155,7 +201,7 @@ async function Correo() {
         {googleListo() && cifradoListo()
           ? <div><a className="boton primario" href="/api/auth/google?proposito=gmail">{c.estado === 'conectado' ? 'Volver a autorizar Gmail' : 'Conectar el Gmail de Ágora'}</a></div>
           : <p className="nota aviso">Para conectar hacen falta GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET y DATA_ENCRYPTION_KEY. Ver docs/acciones-owner.md.</p>}
-        <p className="nota">{esDemo ? `Demo: los envíos van solo a la lista de prueba (${prueba.length} direcciones). Sin lista, el envío se simula y se registra.` : 'Oficial: solo reciben correo las personas con consentimiento vigente para comunicaciones políticas.'} Cada correo lleva su enlace de baja firmado.</p>
+        <p className="nota">{esDemo ? `Demo: los envíos van solo a la lista de prueba (${prueba.length} direcciones). Sin lista, el envío se simula y se registra.` : 'Solo reciben correo las personas con consentimiento vigente para comunicaciones políticas.'} Cada correo lleva su enlace de baja firmado.</p>
       </Panel>
       <Panel titulo="Correos" meta={`${correos.length}`}>
         {correos.map((m) => (
@@ -255,6 +301,36 @@ async function Mediateca() {
   );
 }
 
+async function Creadores() {
+  const filas = await q(`SELECT p.*, (SELECT count(*)::int FROM apoyos a WHERE a.propuesta_id = p.id) AS apoyos FROM propuestas p WHERE p.estado <> 'escalada' ORDER BY (p.estado = 'recibida') DESC, p.id DESC`);
+  const temas = await porTemas();
+  const de = (e: string) => filas.filter((f) => f.estado === e);
+  const apoyos = de('publicada').reduce((n, f) => n + f.apoyos, 0);
+  const otras = filas.filter((f) => f.estado !== 'recibida' && f.estado !== 'publicada');
+  const max = Math.max(0, ...temas.map((t) => t.apoyos));
+  const lista = TEMAS.map((t) => ({ id: t.id, titulo: t.titulo }));
+  const ficha = (f: (typeof filas)[number]) => <FichaPropuesta key={f.id} temas={lista} p={{ deMiembro: !!f.persona_id, publicable: publicable(f), id: f.id, titulo: f.titulo, texto: f.texto, tema: f.tema, temaTitulo: tituloTema(f.tema), ambito: f.ambito, municipio: f.municipio, estado: f.estado, autor: f.autor, apoyos: f.apoyos, creada: fecha.format(new Date(f.creada)), nota: f.nota_direccion }} />;
+  const cifras: [string, number][] = [['Por revisar', de('recibida').length], ['Publicadas', de('publicada').length], ['Apoyos', apoyos], ['Temas con propuestas', temas.filter((t) => t.id && t.propuestas > 0).length]];
+  return (
+    <>
+      <Panel titulo="Creadores de propuestas" meta="contado en la base, ahora">
+        <div className="kpis" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>{cifras.map(([t, n]) => <div key={t} className="kpi"><span>{t}</span><b>{n}</b></div>)}</div>
+        <p className="nota">Cada propuesta la escribe un miembro aprobado con la guía de PEPE y espera aquí hasta que Dirección la publica. De cada apoyo se guarda una huella que impide contarlo dos veces; la consola enseña recuentos, nunca quién apoya qué.</p>
+      </Panel>
+      <Panel titulo="Apoyos por tema" meta="propuestas publicadas">
+        <div className="barras-lista">{temas.map((t) => (
+          <div key={t.id ?? 'nuevos'} className="barra-fila"><span className="nombre"><b>{t.titulo}</b></span><span className="valor">{t.apoyos}</span>
+            <div className="pista" role="img" aria-label={`${t.titulo}: ${t.apoyos} apoyos en ${t.propuestas} propuestas`} title={`${t.titulo}: ${t.apoyos} apoyos en ${t.propuestas} propuestas`}><i style={{ width: `${max > 0 ? (t.apoyos / max) * 100 : 0}%` }} /></div>
+            <span className="tenue pie">{t.propuestas} {t.propuestas === 1 ? 'propuesta' : 'propuestas'}{t.id ? ` · ${t.medidas} medidas en el programa` : ''}</span></div>
+        ))}</div>
+      </Panel>
+      <Panel titulo="Por revisar" meta={`${de('recibida').length}`}>{!de('recibida').length && <p className="tenue">Nada pendiente.</p>}{de('recibida').map(ficha)}</Panel>
+      <Panel titulo="Publicadas" meta={`${de('publicada').length}`}>{!de('publicada').length && <p className="tenue">Ninguna todavía.</p>}{de('publicada').map(ficha)}</Panel>
+      <Panel titulo="Descartadas, retiradas y cerradas" meta={`${otras.length}`}>{otras.map(ficha)}{!otras.length && <p className="tenue">Ninguna.</p>}</Panel>
+    </>
+  );
+}
+
 async function Propuestas({ estado, titulo }: { estado: string; titulo: string }) {
   const filas = await q('SELECT * FROM propuestas WHERE estado = $1 ORDER BY id DESC', [estado]);
   return <Panel titulo={titulo} meta={`${filas.length}`}>{!filas.length && <p className="tenue">Nada por ahora.</p>}{filas.map((f) => <div key={f.id} className="tarjeta"><p>{f.texto}</p><span className="tenue mono">{fecha.format(new Date(f.creada))}</span></div>)}</Panel>;
@@ -311,7 +387,7 @@ const PREVISTO: Record<string, string> = {
 export const VISTAS: Record<string, (p: { s: Seccion }) => Promise<React.ReactNode> | React.ReactNode> = {
   programa: () => <Programa />, 'mi-camino': () => <MiCamino />, comunidad: () => <Comunidad />, correo: () => <Correo />, pepe: () => <Pepe />,
   embajadores: () => <Embajadores />, configuracion: () => <Configuracion />, agenda: () => <Agenda />, mediateca: () => <Mediateca />,
-  voz: () => <Propuestas estado="recibida" titulo="Propuestas de la comunidad" />, atencion: () => <Propuestas estado="escalada" titulo="Escaladas a una persona" />, analitica: () => <Analitica />, cumplimiento: () => <Cumplimiento />, afiliados: () => <Afiliados />, observatorio: () => <Observatorio />, workstations: () => <Workstations />,
+  voz: () => <Creadores />, atencion: () => <Propuestas estado="escalada" titulo="Escaladas a una persona" />, analitica: () => <Analitica />, cumplimiento: () => <Cumplimiento />, afiliados: () => <Afiliados />, observatorio: () => <Observatorio />, workstations: () => <Workstations />,
 };
 
 export function Prevista({ s }: { s: Seccion }) {

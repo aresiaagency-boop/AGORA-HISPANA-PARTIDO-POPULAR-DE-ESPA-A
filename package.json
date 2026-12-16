@@ -1,6 +1,6 @@
 {
   "name": "agora-hispana",
-  "version": "0.1.0",
+  "version": "3.3.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -10,6 +10,8 @@
     "eval": "tsx scripts/eval.ts",
     "n8n": "node scripts/n8n/construir-pepe.mjs",
     "e2e": "node scripts/e2e.mjs",
+    "e2e:camino": "node scripts/e2e-camino.mjs",
+    "e2e:creadores": "node scripts/e2e-creadores.mjs",
     "check": "npm run typecheck && npm run eval && npm run build"
   },
   "dependencies": {

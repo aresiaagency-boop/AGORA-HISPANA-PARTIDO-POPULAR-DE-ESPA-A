@@ -19,5 +19,11 @@ ok(programa.status === 200 && programa.cuerpo.includes('no es un canal oficial')
 ok((await texto('/consola')).status === 307, 'la consola sigue pidiendo sesión de Dirección');
 ok((await fetch(B + '/api/v1/estado')).status === 401 && (await fetch(B + '/api/v1/operaciones/05.01', { method: 'POST' })).status !== 200, 'la API del equipo sigue cerrada');
 
+// Añadido tras la tercera verificación: la línea de identidad está también en la baja y en el 404.
+for (const ruta of ['/baja', '/no-existe-esta-pagina']) {
+  const r = await fetch(B + ruta); const c = await r.text();
+  ok(c.includes('no es un canal oficial del Partido Popular'), `la línea de independencia está en ${ruta}`);
+}
+
 console.log(fallos ? `\n${fallos} comprobaciones fallan.` : '\nTodas las comprobaciones pasan.');
 process.exit(fallos ? 1 : 0);

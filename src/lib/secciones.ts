@@ -32,7 +32,7 @@ export const SECCIONES: Seccion[] = [
       op('05.04', 'Aprobar o rechazar', 'Decide si un perfil nuevo entra. Queda registrado quién lo decidió.', { persona_id: '', decision: 'aprobar' }, 'Humano'),
       op('05.05', 'Editar perfil', 'Corrige nombre, municipio, origen o teléfono.', { persona_id: '', nombre: '' }),
       op('05.06', 'Borrar perfil', 'Elimina el perfil, sus consentimientos y sus firmas. No se puede deshacer.', { persona_id: '' }, 'Irreversible'),
-      op('05.07', 'Retirar perfiles de prueba', 'Borra los perfiles de la semilla de demostración. Solo el owner. No se puede deshacer.', {}, 'Irreversible'),
+      op('05.07', 'Retirar perfiles de prueba', 'Borra los perfiles y los actos ficticios de la semilla de demostración. Solo el owner. No se puede deshacer.', {}, 'Irreversible'),
     ],
   },
   {
@@ -75,8 +75,13 @@ export const SECCIONES: Seccion[] = [
   { codigo: '11', slug: 'mediateca', nombre: 'Mediateca', sub: 'Imágenes, vídeos y permisos', agente: 'CALÍOPE', alcance: 'Completa', ops: [] },
   { codigo: '12', slug: 'escucha', nombre: 'Escucha', sub: 'Opinión, bulos y respuesta', agente: 'Escucha', alcance: 'Básica', ops: [] },
   {
-    codigo: '13', slug: 'voz', nombre: 'Voz', sub: 'Propuestas de la comunidad', agente: 'Voz', alcance: 'Básica',
-    ops: [op('13.01', 'Registrar propuesta', 'Guarda una propuesta para el partido.', { texto: 'Más citas de extranjería en Palma.' })],
+    codigo: '13', slug: 'voz', nombre: 'Creadores de propuestas', sub: 'Propuestas, apoyos y temas', agente: 'Voz', alcance: 'Completa',
+    ops: [
+      op('13.01', 'Registrar propuesta', 'Guarda una propuesta en el buzón.', { texto: 'Más citas de extranjería en Palma.' }),
+      op('13.02', 'Publicar o descartar', 'Decide si una propuesta se enseña a los miembros. Queda registrado quién lo decidió.', { propuesta_id: 1, decision: 'publicar' }, 'Humano'),
+      op('13.03', 'Clasificar', 'Pone título, tema y ámbito. El texto es de quien lo escribió y no se cambia.', { propuesta_id: 1, tema: 'vivienda' }),
+      op('13.04', 'Borrar propuesta', 'Elimina la propuesta y sus apoyos. No se puede deshacer.', { propuesta_id: 1 }, 'Irreversible'),
+    ],
   },
   { codigo: '14', slug: 'cantera', nombre: 'Cantera', sub: 'Portavoces y candidatos', agente: 'Cantera', alcance: 'Visible', ops: [] },
   { codigo: '15', slug: 'pepe', nombre: 'PEPE', sub: 'Orquestador inteligente', agente: 'PEPE', alcance: 'Completa', ops: [] },
@@ -89,6 +94,7 @@ export const SECCIONES: Seccion[] = [
       op('19.02', 'Redactar borrador', 'Borrador desde una ficha verificada.', { ficha_id: 'voto-municipal' }, 'Nace en borrador'),
       op('19.04', 'Aprobar correo', 'Puerta humana.', { correo_id: 1, decision: 'aprobar' }, 'Humano'),
       op('19.06', 'Difundir publicación', 'Prepara el correo que comparte una pieza publicada con quien consintió recibirlas. Nace en borrador.', { pieza_id: 1 }, 'Nace en borrador'),
+      op('19.07', 'Preparar boletín', 'Compone el boletín de la semana con plazos, noticias oficiales y propuestas más apoyadas. Nace en borrador.', {}, 'Nace en borrador'),
       op('19.05', 'Enviar por lotes', 'Solo a personas con consentimiento. En demo, a la lista de prueba.', { correo_id: 1 }, 'Consentimiento'),
     ],
   },

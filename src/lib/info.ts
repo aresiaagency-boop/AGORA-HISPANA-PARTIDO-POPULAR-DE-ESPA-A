@@ -16,7 +16,7 @@ export const INFO: Record<string, [string, string]> = {
   voluntariado: ['La gestión de voluntarios.', 'Organizará equipos y tareas de quien aceptó colaborar. Prevista.'],
   mediateca: ['El archivo de imágenes y vídeos propios.', 'Guarda cada material con su autor, licencia y permiso de imagen, y bloquea lo que no lo tiene.'],
   escucha: ['El radar de conversación pública.', 'Recogerá temas y bulos con su respuesta verificada. Prevista.'],
-  voz: ['El buzón de propuestas.', 'Reúne lo que la comunidad propone a través de PEPE o de su espacio.'],
+  voz: ['Creadores de propuestas.', 'Lo que la comunidad propone y apoya, por temas. Dirección revisa cada propuesta antes de publicarla y ve recuentos de apoyos, no nombres.'],
   cantera: ['La formación de portavoces.', 'Preparará a miembros de la comunidad para representarla. Prevista.'],
   pepe: ['El orquestador conversacional.', 'Atiende a usuarios y equipo, consulta las fichas, calcula el voto, registra propuestas y escala a una persona. No aprueba ni publica.'],
   analitica: ['Los indicadores del sistema.', 'Cuenta en la base, en el momento, perfiles, firmas, piezas, publicaciones y decisiones humanas.'],

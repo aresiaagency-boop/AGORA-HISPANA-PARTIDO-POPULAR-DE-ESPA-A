@@ -2,7 +2,7 @@
 // hash del texto exacto que vio. Cambiar un texto exige subir la versión.
 import { RESPONSABLE } from './modo';
 
-export const VERSION_TEXTOS = 'v1-2026-11';
+export const VERSION_TEXTOS = 'v2-2026-12';
 
 export const FINALIDADES = {
   informacion_civica:
@@ -11,9 +11,12 @@ export const FINALIDADES = {
     'Quiero recibir comunicaciones políticas sobre las propuestas del Partido Popular. Sé que esto revela mi interés político y lo consiento expresamente.',
   voluntariado:
     'Quiero que me contacten para colaborar como voluntario o voluntaria.',
+  participacion:
+    'Quiero proponer y apoyar propuestas en Ágora Hispana. Sé que lo que proponga o apoye puede revelar mis opiniones políticas y lo consiento expresamente. Dirección ve quién propone. De cada apoyo se guarda una huella para no contarlo dos veces: Dirección ve el total y no una lista de nombres. No es un anonimato absoluto: quien administra el sistema podría averiguarlo, y en una comunidad pequeña un recuento que sube puede dar pistas.',
 } as const;
 
 export type Finalidad = keyof typeof FINALIDADES;
+export const NOMBRE_FINALIDAD: Record<string, string> = { informacion_civica: 'Información cívica', comunicaciones_politicas: 'Comunicaciones políticas', voluntariado: 'Voluntariado', participacion: 'Participación' };
 
 export const MANIFESTACION =
   `Manifiesto mi interés en afiliarme al Partido Popular y autorizo a ${RESPONSABLE} a trasladar mi nombre y mi correo al partido para que tramite mi solicitud. ` +

@@ -31,7 +31,7 @@ async function crear(): Promise<Motor> {
       exec: async (t) => { await pool.query(t); },
     };
   } else {
-    if (!esDemo) throw new Error('DATABASE_URL es obligatoria en modo oficial.');
+    if (!esDemo) throw new Error('DATABASE_URL es obligatoria fuera del modo demo.');
     const { PGlite } = await import('@electric-sql/pglite');
     const pg = new PGlite();
     m = {

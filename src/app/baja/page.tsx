@@ -1,4 +1,4 @@
-import { NOMBRE } from '@/lib/modo';
+import { NOMBRE, ROTULO } from '@/lib/modo';
 import BotonBaja from '@/components/BotonBaja';
 import Logo from '@/components/Logo';
 import BarraNav from '@/components/BarraNav';
@@ -15,6 +15,7 @@ export default async function Baja({ searchParams }: { searchParams: Promise<{ e
         <div className="panel-cuerpo">
           <BarraNav salir={false} />
           <div className="marca"><Logo />{NOMBRE}</div>
+          {ROTULO && <span className="rotulo">{ROTULO}</span>}
           <h1>Darte de baja</h1>
           {e && t ? <><p>Vas a dar de baja <span className="mono">{e}</span> de todas las comunicaciones.</p><BotonBaja e={e} t={t} /></> : <p className="nota aviso">Abre el enlace de baja que aparece al pie de cualquiera de nuestros correos.</p>}
         </div>

@@ -28,7 +28,7 @@ export interface EstadoVivo {
   indicadores: Kpi[];
   horas: number[];
   latencias: number[];
-  bandeja: { afiliados: number; piezas: number; correos: number };
+  bandeja: { afiliados: number; piezas: number; correos: number; propuestas: number };
   bajas: number;
   novedades: {
     items: { id: number; fuente: string; tipo: string; titulo: string; url: string; tema: string | null; detectado: string }[];
@@ -162,7 +162,7 @@ export async function estadoVivo(): Promise<EstadoVivo> {
     indicadores: await indicadores(),
     horas: await porHora(),
     latencias: (await q<{ ms: number }>(`SELECT ms FROM agent_executions WHERE agent_id = 'AG-01' ORDER BY id DESC LIMIT 24`)).map((x) => x.ms).reverse(),
-    bandeja: { afiliados: nuevos.length, piezas: piezas.length, correos: correos.length },
+    bandeja: { afiliados: nuevos.length, piezas: piezas.length, correos: correos.length, propuestas: await n(`SELECT count(*)::int AS n FROM propuestas WHERE estado = 'recibida'`) },
     plazos: [
       { nombre: 'Elecciones generales', fecha: `${ELECCIONES.generales}T09:00:00+01:00` },
       { nombre: 'Abre el censo de extranjeros', fecha: `${PLAZOS.acuerdoDesde}T00:00:00+01:00` },

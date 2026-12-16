@@ -6,7 +6,7 @@ Se definen en Vercel (Settings → Environment Variables). Los valores los pega 
 | --- | --- | --- |
 | `AGORA_MODO` | no | `demo` (por defecto) u `oficial`. Solo el owner pone `oficial`, con la autorización del partido archivada. |
 | `APP_ORIGEN` | sí | URL pública, sin barra final. Se usa en OAuth y en los enlaces de baja. |
-| `AUTH_SECRET` | sí | Firma de sesiones. 32 caracteres aleatorios o más. Sin ella no entra nadie. |
+| `AUTH_SECRET` | sí | Firma de sesiones y calcula la huella de los apoyos a propuestas. 32 caracteres aleatorios o más. Sin ella no entra nadie. No la cambies con apoyos registrados: dejarían de reconocerse. |
 | `DATABASE_URL` | sí en Vercel | Cadena de PostgreSQL de EasyPanel. Usa un rol propio de la app, no el superusuario. |
 | `DATABASE_SSL` | no | `off` si el servidor no ofrece TLS. |
 | `DATA_ENCRYPTION_KEY` | para Gmail | Cifra el permiso de Gmail en la base. 32 caracteres o más. |

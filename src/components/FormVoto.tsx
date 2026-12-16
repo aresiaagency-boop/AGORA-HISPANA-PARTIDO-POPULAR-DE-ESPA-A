@@ -1,8 +1,9 @@
 'use client';
 // «¿Puedo votar?»: cuatro preguntas y una respuesta con su fuente. No guarda nada.
 import { useState } from 'react';
+import { fechasLegibles, hoyMadrid, leerVoto, type ResultadoVoto } from '@/lib/voto';
 
-interface Resultado { generales: boolean; autonomicas: boolean; municipales: 'si' | 'si_con_tramite' | 'no'; tramite: string | null; plazo: string | null; explicacion: string; camino: string; fuente: { titulo: string; url: string } }
+type Resultado = ResultadoVoto & { fuente: { titulo: string; url: string } };
 
 export default function FormVoto({ paises }: { paises: string[] }) {
   const [f, setF] = useState({ nacionalidadEspanola: false, pasaporteUE: false, pais: 'Colombia', residenciaLegal: true, anosResidencia: 5 });
@@ -18,6 +19,8 @@ export default function FormVoto({ paises }: { paises: string[] }) {
       if (!res.ok) setError(j.error ?? 'No se ha podido comprobar.'); else setR(j.resultado);
     } catch { setError('No hay conexión con el servidor.'); } finally { setOcupado(false); }
   }
+  // Misma lectura que el camino del espacio del miembro: si el plazo cerró, aquí también se dice.
+  const l = r ? leerVoto(r, hoyMadrid()) : null;
   const marca = (v: boolean | string) => (v === true || v === 'si' ? ['Sí', 'c-conectado'] : v === 'si_con_tramite' ? ['Sí, con trámite', 'c-pendiente'] : ['No', 'c-caducada']);
 
   return (
@@ -40,11 +43,13 @@ export default function FormVoto({ paises }: { paises: string[] }) {
       {r && (
         <div className="pila" role="status">
           <div className="linea">
-            {([['Municipales', r.municipales], ['Parlament', r.autonomicas], ['Generales', r.generales]] as const).map(([n, v]) => <span key={n} className={`chip ${marca(v)[1]}`}>{n}: {marca(v)[0]}</span>)}
+            {l?.cerrado && r.municipales === 'si_con_tramite' ? <span className="chip c-caducada">Municipales: plazo cerrado</span> : <span className={`chip ${marca(r.municipales)[1]}`}>Municipales: {marca(r.municipales)[0]}</span>}
+            {([['Parlament', r.autonomicas], ['Generales', r.generales]] as const).map(([n, v]) => <span key={n} className={`chip ${marca(v)[1]}`}>{n}: {marca(v)[0]}</span>)}
           </div>
           <p>{r.explicacion}</p>
-          {r.tramite && <p className="nota aviso"><b>Trámite:</b> {r.tramite}{r.plazo ? ` Plazo: ${r.plazo}.` : ''}</p>}
-          <p className="nota"><b>Tu camino:</b> {r.camino}</p>
+          {l?.tramiteAbierto && <p className="nota aviso"><b>Trámite:</b> {r.tramite}{r.plazo ? ` Plazo: ${fechasLegibles(r.plazo)}.` : ''}</p>}
+          {l?.nota && <p className={l.aviso ? 'nota aviso' : 'nota'}>{l.nota}</p>}
+          {!l?.cerrado && !l?.celebradas && <p className="nota"><b>Tu camino:</b> {r.camino}</p>}
           <p className="tenue">Fuente: <a href={r.fuente.url} target="_blank" rel="noreferrer">{r.fuente.titulo}</a>. No guardamos tus respuestas.</p>
         </div>
       )}

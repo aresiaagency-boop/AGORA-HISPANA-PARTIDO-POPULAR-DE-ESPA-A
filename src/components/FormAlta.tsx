@@ -67,7 +67,7 @@ export default function FormAlta(p: Props) {
 
       {paso === 3 && (
         <>
-          <h1>¿Qué quieres recibir?</h1>
+          <h1>¿Qué aceptas?</h1>
           <p className="nota">{p.aviso}</p>
           {Object.entries(p.finalidades).map(([k, t]) => (
             <label key={k} className="marca-casilla"><input type="checkbox" checked={!!fin[k]} onChange={(e) => setFin({ ...fin, [k]: e.target.checked })} />{t}</label>
