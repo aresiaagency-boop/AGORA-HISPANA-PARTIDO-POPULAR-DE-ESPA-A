@@ -135,6 +135,7 @@ ok((await fetch(`${B}/api/v1/operaciones/05.01`, { method: 'POST', headers: { co
     ok((await op('05.06', { persona_id: id })).resultado?.estado === 'borrado', 'borrar afiliado');
     const tras = await (await fetch(`${B}/consola/voz`, { headers: cab() })).text();
     ok(!tras.includes('Más frecuencia de autobús entre barrios') && !tras.includes('El autobús pasa cada cuarenta minutos'), 'al borrar a la persona se borran sus propuestas, con su texto');
+    ok(!(await (await fetch(`${B}/consola/pepe`, { headers: cab() })).text()).includes('PEPE no guarde esto'), 'al borrar a la persona se borran también sus conversaciones con PEPE');
   }
   ok((await json('/api/v1/baja', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ e: 'demo1@agora.invalid', t: 'falsa' }) })).status === 400, 'baja con firma falsa rechazada');
 }

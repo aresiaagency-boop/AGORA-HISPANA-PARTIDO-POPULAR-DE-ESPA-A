@@ -24,7 +24,7 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 | `npm run build` | Compilación de producción |
 | `npm run check` | typecheck + eval + build. **Obligatorio antes de cada commit** |
 | `npm run n8n` | Regenera el flujo de PEPE (`APP_ORIGEN=https://… npm run n8n`) |
-| `npm run e2e` | 77 comprobaciones de extremo a extremo (en demo). `node scripts/e2e-comunidad.mjs` es el humo del modo comunidad. Necesita la app recién arrancada |
+| `npm run e2e` | 78 comprobaciones de extremo a extremo (en demo). `node scripts/e2e-comunidad.mjs` es el humo del modo comunidad. Necesita la app recién arrancada |
 | `npm run e2e:camino` | 25 comprobaciones del camino para votar en navegador real (demo, con `ALTA_LISTA_PRUEBA=demo1@agora.invalid` y el mismo `AUTH_SECRET`) |
 | `npm run e2e:creadores` | 33 comprobaciones de Creadores de propuestas y del CRM de Dirección en navegador real, con dos sesiones (demo recién arrancada; además `OWNER_EMAIL` y `OWNER_PASSWORD`) |
 | `node scripts/capturas.mjs` | QA visual con capturas (escritorio, tablet, móvil) |
@@ -100,7 +100,7 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 - De un apoyo se guarda una huella (`huellaApoyo`), sin persona y sin fecha, y no se audita ni se escribe en logs. El CRM cuenta; no puntúa ni perfila a nadie. Ningún texto promete anonimato absoluto: quien tiene la base y `AUTH_SECRET` puede recalcular la huella, y eso se dice.
 - `AUTH_SECRET` no se rota con apoyos registrados: las huellas dejarían de reconocerse.
 - PEPE no guarda propuestas con el correo de quien escribe: guía a Creadores. Lo que llega por PEPE o WhatsApp es buzón y no se publica (`publicable`).
-- La baja y el borrado eliminan las propuestas de la persona con su texto, sus apoyos y su colegio.
+- La baja y el borrado eliminan las propuestas de la persona con su texto, sus apoyos, su colegio y sus conversaciones con PEPE (`limpiarPersona`). Una tabla nueva con datos de personas se añade ahí.
 - Una propuesta de un miembro no se ve hasta que Dirección la publica (`aprobaciones`). Dirección clasifica por tema y ámbito; el título y el texto son de quien los escribió y no se cambian.
 - Dirección no crea perfiles a mano: el alta la hace cada persona con su consentimiento.
 - La guía de Creadores no trocea inmigración ni nacionalidad, y lo que no encaja en el programa es «tema nuevo», no un tema forzado.

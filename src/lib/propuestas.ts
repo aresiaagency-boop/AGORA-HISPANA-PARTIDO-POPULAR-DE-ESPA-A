@@ -61,12 +61,17 @@ export const mias = (personaId: string) =>
   q<{ id: number; titulo: string | null; texto: string; tema: string | null; estado: string; nota_direccion: string | null; apoyos: number }>(
     `SELECT p.id, p.titulo, p.texto, p.tema, p.estado, p.nota_direccion, (SELECT count(*)::int FROM apoyos a WHERE a.propuesta_id = p.id) AS apoyos FROM propuestas p WHERE p.persona_id = $1 ORDER BY p.id DESC`, [personaId]);
 
-/** Baja o borrado: se quitan sus apoyos y se borran sus propuestas y lo que escribió al buzón, con su texto. La baja se ejecuta siempre, también aquí. */
+/** Baja o borrado: se quitan sus apoyos y se borran sus propuestas, lo que escribió al buzón y sus conversaciones con PEPE, con su texto. La baja se ejecuta siempre, también aquí. */
 export async function limpiarPersona(personaId: string, email: string): Promise<void> {
   const ids = (await q<{ id: number }>('SELECT DISTINCT propuesta_id AS id FROM apoyos')).map((x) => x.id);
   if (ids.length) {
     const huellas = ids.map((id) => huellaApoyo(id, personaId));
     await q(`DELETE FROM apoyos WHERE huella IN (${huellas.map((_, i) => `$${i + 1}`).join(',')})`, huellas);
   }
+  const publicadasSuyas = await q<{ id: number }>(`SELECT id FROM propuestas WHERE persona_id = $1 AND estado = 'publicada'`, [personaId]);
   await q('DELETE FROM propuestas WHERE persona_id = $1 OR autor = $2', [personaId, email]);
+  // Un boletín sin enviar puede citar el título de una propuesta suya: se descarta y se vuelve a preparar con 19.07.
+  if (publicadasSuyas.length) await q(`DELETE FROM correos WHERE estado IN ('borrador','aprobado') AND segmento->>'boletin' = 'true'`);
+  // Lo que escribió a PEPE se guarda con un código que sale de su correo: se borra con ella.
+  await q('DELETE FROM conversaciones WHERE sesion = $1', [sha256(email.toLowerCase()).slice(0, 16)]);
 }

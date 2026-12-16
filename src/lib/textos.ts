@@ -12,7 +12,7 @@ export const FINALIDADES = {
   voluntariado:
     'Quiero que me contacten para colaborar como voluntario o voluntaria.',
   participacion:
-    'Quiero proponer y apoyar propuestas en Ágora Hispana. Sé que lo que proponga o apoye puede revelar mis opiniones políticas y lo consiento expresamente. Dirección ve quién propone. De cada apoyo se guarda una huella para no contarlo dos veces: Dirección ve el total y no una lista de nombres, aunque quien administra el sistema podría recalcular esa huella.',
+    'Quiero proponer y apoyar propuestas en Ágora Hispana. Sé que lo que proponga o apoye puede revelar mis opiniones políticas y lo consiento expresamente. Dirección ve quién propone. De cada apoyo se guarda una huella para no contarlo dos veces: Dirección ve el total y no una lista de nombres. No es un anonimato absoluto: quien administra el sistema podría averiguarlo, y en una comunidad pequeña un recuento que sube puede dar pistas.',
 } as const;
 
 export type Finalidad = keyof typeof FINALIDADES;

@@ -315,6 +315,7 @@ CREATE TABLE IF NOT EXISTS apoyos (
   huella text NOT NULL,
   PRIMARY KEY (propuesta_id, huella)
 );
+ALTER TABLE apoyos DROP COLUMN IF EXISTS creado;
 ALTER TABLE personas ADD COLUMN IF NOT EXISTS colegio_electoral text;
 `,
   },
