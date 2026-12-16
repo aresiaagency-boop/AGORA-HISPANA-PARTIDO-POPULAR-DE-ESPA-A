@@ -2,7 +2,7 @@
 // si no, o si n8n falla, responde en modo local con intenciones deterministas.
 import { q, uno, auditar, emitir, nuevaCorrelacion } from './db';
 import { buscarFichas } from './operaciones';
-import { PLAZOS, ELECCIONES } from './voto';
+import { resumenVoto } from './voto';
 
 export interface RespuestaPepe { texto: string; herramienta: string | null; modo: 'n8n' | 'local' }
 
@@ -46,7 +46,7 @@ async function local(mensaje: string, equipo: boolean, actor: string): Promise<{
   }
   if (/\b(vot|censo|cere|elecci)/.test(m)) {
     return {
-      texto: `Depende de tu nacionalidad y de tus años de residencia legal. Las municipales son el ${ELECCIONES.municipales}. Si tu país tiene acuerdo de voto (Bolivia, Chile, Colombia, Ecuador, Paraguay o Perú) y llevas cinco años de residencia legal, tienes que pedir tu inscripción en el censo entre el ${PLAZOS.acuerdoDesde} y el ${PLAZOS.acuerdoHasta}. Compruébalo en un minuto en «¿Puedo votar?» (/puedo-votar).\nFuente: INE, censo electoral de extranjeros.`,
+      texto: resumenVoto(),
       herramienta: 'puedo_votar',
     };
   }

@@ -96,9 +96,9 @@ ok((await fetch(`${B}/api/v1/operaciones/05.01`, { method: 'POST', headers: { co
     ok((await op('05.04', { persona_id: id, decision: 'aprobar' })).resultado?.estado === 'aprobado', 'aprobar afiliado');
     // 3.2.0 · El espacio del miembro aprobado es un camino guiado y solo enseña los temas que la persona eligió.
     const esp = await (await fetch(`${B}/mi-espacio`, { headers: cab() })).text();
-    ok(esp.includes('Tu camino para poder votar') && /Pregunta (<!-- -->)?1(<!-- -->)? de 5/.test(esp) && esp.includes('no se guardan'), 'el espacio del miembro abre el camino para poder votar', `${esp.length} bytes`);
-    ok(esp.includes('/programa#vivienda') && !esp.includes('/programa#sanidad'), 'las propuestas salen de los temas que la persona marcó, no de un perfil');
-    ok(!/Tu participación/.test(esp), 'ninguna barra premia dar consentimientos');
+    ok(esp.includes('Tu camino para poder votar') && /Pregunta (<!-- -->)?1/.test(esp) && esp.includes('¿Tienes la nacionalidad española?'), 'el HTML del espacio del miembro trae el camino en su primera pregunta (el recorrido lo prueba e2e:camino)', `${esp.length} bytes`);
+    ok(esp.includes('/programa#vivienda') && !esp.includes('/programa#sanidad'), 'con «Vivienda» marcada, el espacio enlaza ese tema y no los demás');
+    ok(!/Tu participación/.test(esp), 'no vuelve la barra «Tu participación»');
     ok((await op('05.05', { persona_id: id, nombre: 'Ana Prueba Editada', telefono: '+34 600 000 000' })).status === 200, 'editar afiliado');
     ok((await op('05.06', { persona_id: id })).resultado?.estado === 'borrado', 'borrar afiliado');
   }
@@ -146,7 +146,8 @@ for (const [nombre, cabeceras, seguir] of [['cuerpo de la redirección', {}, 'ma
 ok((await op('05.07')).resultado?.estado === 'retirados', 'el owner retira los perfiles de prueba');
 {
   const salud = (await json('/api/health')).cuerpo;
-  ok(/^\d+\.\d+\.\d+$/.test(salud?.version ?? ''), 'la versión publicada se lee en /api/health', JSON.stringify(salud));
+  const paquete = JSON.parse((await import('node:fs')).readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+  ok(salud?.version === paquete, '/api/health da la misma versión que package.json', `${JSON.stringify(salud)} · paquete ${paquete}`);
 }
 
 console.log(fallos ? `\n${fallos} comprobaciones fallan.` : '\nTodas las comprobaciones pasan.');

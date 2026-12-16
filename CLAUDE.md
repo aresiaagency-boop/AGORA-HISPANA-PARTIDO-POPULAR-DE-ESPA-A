@@ -25,6 +25,7 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 | `npm run check` | typecheck + eval + build. **Obligatorio antes de cada commit** |
 | `npm run n8n` | Regenera el flujo de PEPE (`APP_ORIGEN=https://… npm run n8n`) |
 | `npm run e2e` | 55 comprobaciones de extremo a extremo (en demo). `node scripts/e2e-comunidad.mjs` es el humo del modo comunidad. Necesita la app recién arrancada |
+| `npm run e2e:camino` | 22 comprobaciones del camino para votar en navegador real (demo, con `ALTA_LISTA_PRUEBA=demo1@agora.invalid` y el mismo `AUTH_SECRET`) |
 | `node scripts/capturas.mjs` | QA visual con capturas (escritorio, tablet, móvil) |
 
 ## Mapa
@@ -37,7 +38,7 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 - `src/lib/programa.ts` — programa 2026 del partido por temas, con número de medida. De ahí salen `/programa` y las fichas `prog26-*`.
 - `src/lib/observador.ts` + `src/app/api/v1/observador` — AG-02: lista cerrada de fuentes, lectura sin modelo y cron diario (`vercel.json`).
 - `src/lib/version.ts` + `CHANGELOG.md` — versión de la plataforma. La enseñan `/api/health`, la consola y el espacio del miembro.
-- `src/components/CaminoVoto.tsx` — camino guiado para poder votar. Calcula en el dispositivo con `voto.ts`; no guarda respuestas.
+- `src/components/CaminoVoto.tsx` — camino guiado para poder votar. Calcula en el dispositivo con `voto.ts`; no envía ni guarda nada, ni respuestas ni casillas.
 - `src/lib/agentes.ts` — las 13 workstations con su estado real. `src/lib/observatorio.ts` — indicadores, solo medidos.
 - `src/components/LivingGoldenOrb.tsx`, `HexagonalGravityField.tsx`, `src/app/orbe.css` — originales de AresiaAgency. **No se rediseñan.**
 - `src/lib/esquema.ts` — migraciones (se aplican solas). `src/lib/semilla.ts` — datos de demo.
@@ -89,6 +90,7 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 - Trabajo en paralelo: un worktree por agente (`git worktree add ../agora-<tarea> -b <rama>`).
 - Modelo según el trabajo: Fable 5 planifica · Sonnet edita en masa · Haiku puntúa evals · Opus para casos difíciles.
 - Cada entrega sube `VERSION` (`src/lib/version.ts` y `package.json`) y añade su fila a `CHANGELOG.md`.
+- Un dato de voto vive en `voto.ts` y se usa desde ahí: el camino, «¿Puedo votar?» y PEPE no lo escriben cada uno por su cuenta.
 - El espacio del miembro no pregunta por postura política, gustos ni descontento, y no puntúa a nadie: los temas son los que la persona marca.
 - Cada sesión termina actualizando `MEMORY.md`.
 

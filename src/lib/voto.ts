@@ -91,7 +91,9 @@ export function puedoVotar(e: EntradaVoto): ResultadoVoto {
     return {
       generales: false, autonomicas: false, municipales: 'no', tramite: null, plazo: null,
       explicacion: `${e.pais} tiene acuerdo de voto, pero exige ${anos} años de residencia legal y aún no los cumples.`,
-      camino: 'Con dos años de residencia legal puedes pedir la nacionalidad española y, con ella, votar en todo.',
+      camino: PAISES_HISPANOAMERICANOS.includes(e.pais)
+        ? 'Con dos años de residencia legal puedes pedir la nacionalidad española y, con ella, votar en todo.'
+        : `Tu vía es cumplir los ${anos} años de residencia legal que exige el acuerdo: entonces podrás votar en las municipales pidiendo la inscripción en plazo.`,
     };
   }
   const iberoamericano = PAISES_HISPANOAMERICANOS.includes(e.pais);
@@ -121,4 +123,25 @@ export function situacionPlazo(plazo: string | null, hoy: string): SituacionPlaz
   if (ini && hoy < ini) return { estado: 'no_abierto', dias: dia(ini) - dia(hoy), fecha: ini };
   if (hoy > fin) return { estado: 'cerrado', dias: 0, fecha: fin };
   return { estado: 'abierto', dias: dia(fin) - dia(hoy), fecha: fin };
+}
+
+/** Hispanoamérica y, además, todos los países con acuerdo de voto: nadie con derecho se queda en «otro país». */
+export const PAISES_VOTO = [...new Set([...PAISES_HISPANOAMERICANOS, ...Object.keys(PAISES_ACUERDO)])].sort((a, b) => a.localeCompare(b, 'es'));
+
+export const fechaLarga = (iso: string) => new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`));
+/** Las fechas del motor van en ISO: así se escriben como las lee una persona. */
+export const fechasLegibles = (s: string) => s.replace(/\d{4}-\d{2}-\d{2}/g, fechaLarga);
+
+/** Resumen general que da PEPE sin modelo. Sale de las mismas tablas que el camino, para que no se contradigan. */
+export function resumenVoto(): string {
+  const lista = (anos: number) => Object.keys(PAISES_ACUERDO).filter((p) => PAISES_ACUERDO[p] === anos).sort((a, b) => a.localeCompare(b, 'es'));
+  const y = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} y ${x[x.length - 1]}` : x[0] ?? '');
+  return [
+    `Depende de tu nacionalidad y de tus años de residencia legal. Las municipales son el ${fechaLarga(ELECCIONES.municipales)}.`,
+    '· Con nacionalidad española votas en todas las elecciones.',
+    `· Con pasaporte de otro país de la Unión Europea votas en las municipales si estás empadronado y declaras tu voluntad de votar: hasta el ${fechaLarga(PLAZOS.ueHasta)}.`,
+    `· Si tu país tiene acuerdo de voto, pides la inscripción en el censo entre el ${fechaLarga(PLAZOS.acuerdoDesde)} y el ${fechaLarga(PLAZOS.acuerdoHasta)}. Con cinco años de residencia legal: ${y(lista(5))}. Con tres: ${y(lista(3))}.`,
+    'Tu caso, paso a paso, está en «Tu camino para poder votar», dentro de tu espacio, y en «¿Puedo votar?» (/puedo-votar).',
+    'Fuente: INE, censo electoral de extranjeros residentes.',
+  ].join('\n');
 }

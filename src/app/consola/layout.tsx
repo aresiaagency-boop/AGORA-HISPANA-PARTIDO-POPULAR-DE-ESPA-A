@@ -30,6 +30,7 @@ export default async function Consola({ children }: { children: React.ReactNode 
           <div className="fila"><span>MODO</span><b>{MODO}</b></div>
           <div className="fila"><span>BASE</span><b>{base.tipo}</b></div>
           <div className="fila"><span>SESIÓN</span><b>{s.rol}</b></div>
+          <div className="fila"><span>VERSIÓN</span><b>{VERSION}</b></div>
         </div>
       </aside>
       <main className="lienzo">{children}</main>

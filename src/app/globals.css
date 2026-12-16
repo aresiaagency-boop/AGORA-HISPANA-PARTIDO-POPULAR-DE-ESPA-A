@@ -515,3 +515,14 @@ h3 { animation: encender 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .camino .paso-ruta { display: grid; gap: 8px; }
 .camino .paso-ruta > a.boton { justify-self: start; margin-left: 44px; }
 @media (max-width: 480px) { .camino .paso-ruta > a.boton { margin-left: 0; justify-self: stretch; text-align: center; } }
+
+/* Camino · correcciones de la verificación: foco visible, título que recibe el foco sin marco, fuente tocable y pantallas de 320 px. */
+.camino h4.pregunta { font-weight: 600; }
+.camino .pregunta:focus { outline: none; }
+.camino label.paso input:focus-visible { outline: 2px solid var(--oro-blanco); outline-offset: 3px; }
+.camino .fuente a { display: inline-flex; align-items: center; min-height: var(--toca, 46px); }
+@media (max-width: 380px) {
+  .camino .tres-cifras { grid-template-columns: 1fr; }
+  .camino .tres-cifras div { grid-template-columns: 1fr auto; align-items: center; }
+  #camino .panel-cab .meta, #propuestas .panel-cab .meta { display: none; }
+}

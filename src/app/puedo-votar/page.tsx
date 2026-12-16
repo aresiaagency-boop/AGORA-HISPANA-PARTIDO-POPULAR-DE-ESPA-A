@@ -1,6 +1,6 @@
 import { exigirPublico } from '@/lib/guardias';
 import { NOMBRE, ROTULO } from '@/lib/modo';
-import { PAISES_HISPANOAMERICANOS } from '@/lib/voto';
+import { PAISES_VOTO } from '@/lib/voto';
 import FormVoto from '@/components/FormVoto';
 import Logo from '@/components/Logo';
 import BarraNav from '@/components/BarraNav';
@@ -19,7 +19,7 @@ export default async function PuedoVotar() {
           {ROTULO && <span className="rotulo">{ROTULO}</span>}
           <h1>¿Puedo votar en Baleares?</h1>
           <p className="tenue">Cuatro preguntas. Respuesta al momento, con la regla oficial y su plazo.</p>
-          <FormVoto paises={PAISES_HISPANOAMERICANOS} />
+          <FormVoto paises={PAISES_VOTO} />
         </div>
       </div>
     </main>

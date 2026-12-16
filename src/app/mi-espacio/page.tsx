@@ -39,13 +39,12 @@ export default async function MiEspacio() {
       </div></div>
     </main>
   );
-  const [cons, actos, piezas, invitados] = await Promise.all([
+  const [cons, actos, piezas] = await Promise.all([
     q('SELECT DISTINCT ON (finalidad) finalidad, otorgado FROM consentimientos WHERE persona_id = $1 ORDER BY finalidad, id DESC', [p.id]),
     // Fuera de demo no se enseñan los actos ficticios de la semilla ni los que ya pasaron.
     q(ES_DEMO ? 'SELECT titulo, municipio, fecha FROM actos ORDER BY fecha LIMIT 3'
       : `SELECT titulo, municipio, fecha FROM actos WHERE lugar <> 'Lugar ficticio de demostración' AND fecha >= to_char(now(), 'YYYY-MM-DD') ORDER BY fecha LIMIT 3`),
     q(`SELECT titulo FROM piezas WHERE estado IN ('publicada_simulada','en_publicacion') ORDER BY id DESC LIMIT 3`),
-    uno('SELECT count(*)::int AS n FROM personas WHERE invitado_por = $1', [p.id]),
   ]);
   const dados = cons.filter((c) => c.otorgado).map((c) => c.finalidad as string);
   // Lo último que el Observador ha leído en la web del partido. Igual para todos: no se personaliza por origen ni por perfil.
@@ -53,7 +52,8 @@ export default async function MiEspacio() {
   const wa = (process.env.PEPE_WHATSAPP ?? '').replace(/\D/g, '');
   // Los temas salen de lo que la persona marcó en su alta. No se deduce nada de su origen ni de sus respuestas.
   const intereses = typeof p.intereses === 'string' ? JSON.parse(p.intereses) : p.intereses;
-  const misTemas = temasDe(Array.isArray(intereses) ? (intereses as string[]) : []);
+  const marcados = Array.isArray(intereses) ? (intereses as string[]) : [];
+  const misTemas = temasDe(marcados);
   return (
     <main className="publico" style={{ placeItems: 'start center' }}>
       <div className="caja pila" style={{ width: 'min(680px, 100%)' }}>
@@ -63,8 +63,6 @@ export default async function MiEspacio() {
           {ROTULO && <span className="rotulo">{ROTULO}</span>}
           <h1>Hola, {String(p.nombre).split(' ')[0]}</h1>
           <p className="tenue">Aquí tienes, paso a paso, lo que necesitas para poder votar y para entender las propuestas del partido. PEPE te acompaña en cada paso.</p>
-          {p.estado === 'pendiente' && <p className="nota aviso">Tu perfil está pendiente de aprobación por Dirección. Te avisaremos cuando esté activo.</p>}
-          {p.estado === 'rechazado' && <p className="nota error">Tu solicitud no ha sido aprobada. Puedes escribir a PEPE si crees que es un error.</p>}
         </div></section>
 
         <section className="panel" id="camino"><div className="panel-cab"><h3>Tu camino para poder votar</h3><span className="meta">paso a paso</span></div><div className="panel-cuerpo pila">
@@ -75,7 +73,7 @@ export default async function MiEspacio() {
           <div className="temas-rejilla">
             {(misTemas.length ? misTemas : TEMAS).map((t) => <Link key={t.id} href={`/programa#${t.id}`} className="tema-ficha"><b>{t.titulo}</b><span>{t.medidas.length} {t.medidas.length === 1 ? 'medida' : 'medidas'}</span></Link>)}
           </div>
-          <p className="tenue">{misTemas.length ? 'Son los temas que marcaste al darte de alta.' : 'No marcaste temas, así que aquí están todos.'} Cada uno se abre entero, con todas sus medidas y su fuente. Son propuestas del partido, no ley.</p>
+          <p className="tenue">{misTemas.length ? 'Son los temas del programa que corresponden a los intereses que marcaste al darte de alta.' : marcados.length ? 'Los intereses que marcaste no corresponden a un tema concreto del programa, así que aquí están todos.' : 'No marcaste intereses al darte de alta, así que aquí están todos.'} Cada uno se abre entero, con todas sus medidas y su fuente. Son propuestas del partido, no ley.</p>
           <p className="tenue">Nada de esto está condicionado a afiliarte ni a tu voto, que es tuyo y secreto.</p>
         </div></section>
 

@@ -1,7 +1,7 @@
 // Evaluaciones. Lo que no se mide no mejora: cada motor determinista tiene sus
 // casos en eval/*.jsonl y un fallo aquí rompe `npm run check`.
 import { readFileSync } from 'node:fs';
-import { PLAZOS, puedoVotar, situacionPlazo } from '../src/lib/voto';
+import { ELECCIONES, FUENTE_CENSO, FUENTE_MESA, FUENTE_VOTO, PAISES_ACUERDO, PAISES_VOTO, PLAZOS, puedoVotar, resumenVoto, situacionPlazo } from '../src/lib/voto';
 import { decidir, evaluarHook, generarGuion, puntuar, revisarLimites, type PatronId } from '../src/lib/estudio';
 import { FICHAS, OPORTUNIDADES } from '../src/lib/semilla';
 import { manifiesto } from '../src/lib/orb-events';
@@ -119,6 +119,8 @@ const informe = (nombre: string, total: number, malos: string[]) => {
     for (const id of TEMAS_POR_INTERES[i] ?? []) if (!TEMAS.some((x) => x.id === id)) malos.push(`«${i}» apunta a un tema que no existe: ${id}`);
   }
   if (temasDe(['Vivienda', 'un interés inventado']).map((x) => x.id).join() !== 'vivienda') malos.push('temasDe no filtra bien');
+  const mapa = { 'Voto y censo': [], Nacionalidad: ['nacionalidad'], 'Homologación de títulos': ['inmigracion'], Vivienda: ['vivienda'], 'Empleo y autónomos': ['empleo', 'autonomos'], 'Familia y educación': ['familia', 'educacion'] };
+  if (JSON.stringify(TEMAS_POR_INTERES) !== JSON.stringify(mapa)) malos.push('el mapa de intereses a temas ha cambiado sin cambiar su evaluación');
   {
     const acuerdo = puedoVotar({ nacionalidadEspanola: false, pasaporteUE: false, pais: 'Colombia', residenciaLegal: true, anosResidencia: 6 }).plazo;
     const ue = puedoVotar({ nacionalidadEspanola: false, pasaporteUE: true, pais: '', residenciaLegal: true, anosResidencia: 1 }).plazo;
@@ -129,6 +131,23 @@ const informe = (nombre: string, total: number, malos: string[]) => {
     if (s(acuerdo, '2027-01-16') !== 'cerrado:0') malos.push(`plazo de acuerdo vencido: ${s(acuerdo, '2027-01-16')}`);
     if (s(ue, PLAZOS.ueHasta) !== 'abierto:0' || s(ue, '2026-12-31') !== 'cerrado:0') malos.push('plazo de la UE mal situado');
     if (s(null, '2026-12-16') !== 'sin_plazo:0') malos.push('sin plazo no debe dar días');
+    // La fecha que acompaña a cada estado: la de apertura antes de abrir y la de cierre después.
+    if (situacionPlazo(acuerdo, '2026-11-30').fecha !== PLAZOS.acuerdoDesde) malos.push('antes de abrir, la fecha es la de apertura');
+    if (situacionPlazo(acuerdo, '2026-12-16').fecha !== PLAZOS.acuerdoHasta || situacionPlazo(acuerdo, '2027-02-01').fecha !== PLAZOS.acuerdoHasta) malos.push('abierto o cerrado, la fecha es la de cierre');
+    // Datos del INE contrastados el 16 de diciembre de 2026. Cambiarlos exige volver a la fuente y cambiar también esta tabla.
+    const ine: Record<string, number> = { Bolivia: 5, 'Cabo Verde': 5, Chile: 5, Colombia: 5, Corea: 5, Ecuador: 5, Islandia: 5, Noruega: 3, 'Nueva Zelanda': 5, Paraguay: 5, Perú: 5, 'Reino Unido': 3, 'Trinidad y Tobago': 5 };
+    if (JSON.stringify(Object.entries(PAISES_ACUERDO).sort()) !== JSON.stringify(Object.entries(ine).sort())) malos.push('la tabla de países con acuerdo no coincide con la del INE');
+    if (JSON.stringify([PLAZOS.acuerdoDesde, PLAZOS.acuerdoHasta, PLAZOS.ueHasta, ELECCIONES.municipales]) !== JSON.stringify(['2026-12-01', '2027-01-15', '2026-12-30', '2027-05-23'])) malos.push('plazos o fecha de las municipales distintos de los del INE');
+    if (FUENTE_VOTO.url !== 'https://www.ine.es/dyngs/CEL/index.htm?cid=383' || FUENTE_CENSO.url !== 'https://sede.ine.gob.es/tramite/censo_electoral/' || FUENTE_MESA.url !== 'https://www.ine.es/dyngs/CEL/index.htm?cid=53') malos.push('alguna fuente oficial del camino ha cambiado de dirección');
+    for (const p of Object.keys(ine)) if (!PAISES_VOTO.includes(p)) malos.push(`${p} tiene acuerdo y no está en el desplegable`);
+    // La vía de dos años para la nacionalidad es solo para iberoamericanos: no se le dice a quien no lo es.
+    const corto = (pais: string) => puedoVotar({ nacionalidadEspanola: false, pasaporteUE: false, pais, residenciaLegal: true, anosResidencia: 2 }).camino;
+    for (const p of ['Reino Unido', 'Noruega', 'Islandia', 'Corea', 'Nueva Zelanda', 'Cabo Verde', 'Trinidad y Tobago']) if (/dos años/.test(corto(p))) malos.push(`a ${p} se le promete la nacionalidad con dos años`);
+    for (const p of ['Perú', 'Colombia', 'Bolivia']) if (!/dos años/.test(corto(p))) malos.push(`a ${p} no se le dice la vía de la nacionalidad`);
+    // PEPE y el camino cuentan lo mismo: todos los países, el plazo de la UE y fechas escritas para personas.
+    const rv = resumenVoto();
+    for (const p of Object.keys(ine)) if (!rv.includes(p)) malos.push(`el resumen de PEPE no nombra ${p}`);
+    if (!rv.includes('30 de diciembre de 2026') || !rv.includes('15 de enero de 2027') || !rv.includes('23 de mayo de 2027') || /\d{4}-\d{2}-\d{2}/.test(rv)) malos.push('el resumen de PEPE no da las fechas completas o las da en ISO');
   }
   const enMenu = GRUPOS.flatMap((g) => g.codigos);
   for (const s of SECCIONES) if (enMenu.filter((c) => c === s.codigo).length !== 1) malos.push(`la sección ${s.codigo} no está exactamente una vez en el menú`);

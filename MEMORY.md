@@ -125,15 +125,21 @@ Construida la beta completa: consola con 21 secciones, Mission Control en vivo c
 - Quinta verificación (9 dic): APTO para que el owner active `AGORA_MODO=comunidad` sobre la base sembrada de producción (commit e59f58d). Al activar: fusionar la solicitud 3, comprobar `RESPONSABLE_TRATAMIENTO`, redesplegar y ejecutar 05.07 antes del primer correo real. Después se amplió a 720 px la regla del rótulo en la cabecera de la consola (medido a 655 y 700 px). Pendiente menor: /programa desborda a 320 px.
 
 ### 16 de diciembre de 2026 · versión 3.2.0
-- Hay número de versión: `src/lib/version.ts`, `CHANGELOG.md`, campo `version` en `/api/health`, cabecera de la consola y pie del espacio del miembro. 3.0.3 es lo que hay en producción; 3.1.0 (comunidad) y 3.2.0 esperan en la solicitud 3.
-- El espacio del miembro es ahora un camino guiado para poder votar (`CaminoVoto.tsx`): cinco preguntas, una por pantalla, y una ruta con plazo y enlace al INE. Calcula en el dispositivo con `voto.ts`; el servidor no recibe ni guarda las respuestas. La lista de pasos hechos vive en `localStorage`.
-- La ruta dice los días que quedan de plazo (`situacionPlazo` en `voto.ts`, con evals) y avisa si ya cerró. Pasos comunes a quien ya puede votar: consulta del censo en la Sede del INE (`FUENTE_CENSO`) y mesa electoral por tarjeta censal (`FUENTE_MESA`), contrastados el 16 dic.
-- El desplegable de países incluye todos los del acuerdo (también Reino Unido, Noruega, Corea…), no solo Hispanoamérica.
-- «Lo que propone el partido» enseña los temas que la persona marcó en el alta (`TEMAS_POR_INTERES`), cada uno entero; sin temas marcados, los doce.
+- Hay número de versión: `src/lib/version.ts`, `package.json`, `CHANGELOG.md`, campo `version` en `/api/health`, panel de control de la consola y pie del espacio del miembro. En `main` está hasta la 3.1.1; 3.1.2 y 3.2.0 esperan en la solicitud 3. Las anteriores a 3.2.0 se numeraron a posteriori.
+- El espacio del miembro es un camino guiado para poder votar (`CaminoVoto.tsx`): una pregunta por pantalla y una ruta numerada con plazo, días que quedan y enlace al INE en cada paso (inscripción, justificante, censo, mesa por tarjeta censal, día de votación). Calcula en el dispositivo con `voto.ts`. No envía ni guarda nada: ni respuestas ni casillas (todo en memoria).
+- «Lo que propone el partido» enseña los temas del programa que corresponden a los intereses marcados en el alta (`TEMAS_POR_INTERES`), cada uno entero; sin correspondencia, los doce.
 - Retirada la barra «Tu participación»: subía al consentir comunicaciones y voluntariado, y eso empuja a consentir.
-- Plazos contrastados el 16 dic con la página del INE: acuerdo de reciprocidad del 1 dic 2026 al 15 ene 2027; UE hasta el 30 dic 2026; municipales el 23 may 2027. Coinciden con `voto.ts`.
+- Datos contrastados el 16 dic con el INE y fijados en evals: acuerdo del 1 dic 2026 al 15 ene 2027; UE hasta el 30 dic 2026; municipales el 23 may 2027; trece países con acuerdo (Noruega y Reino Unido con 3 años, el resto con 5); consulta del censo en la Sede del INE; mesa por tarjeta censal.
 - No construido, por línea roja: formulario que sondea postura política, gustos, aspiraciones y descontento; panel con orientación psicológica; PEPE actuando en portales oficiales o pidiendo citas en nombre de la persona. PEPE guía y enlaza; el trámite lo hace la persona.
-- El contenedor se reemplaza entre sesiones: se pierden el clon, `node_modules` y las copias locales de los lienzos. Clonar, `npm ci` y seguir.
+
+#### Primera verificación de la 3.2.0: NO APTA (commit 3ea8ce4)
+- Bloqueo: al ampliar el desplegable a los trece países con acuerdo, una frase que ya existía («con dos años de residencia puedes pedir la nacionalidad») empezó a salir a británicos, noruegos, coreanos… y solo vale para iberoamericanos. Lección: ampliar una entrada obliga a releer todos los textos que dependían de la entrada antigua.
+- También señaló: casillas en `localStorage` que sobrevivían al cierre de sesión y delataban la ruta; rama UE con dos preguntas que no se usaban; PEPE con seis países y fechas ISO; plazo cerrado que seguía ofreciendo el trámite; pruebas que solo leían HTML; años «4,9» convertidos en 49; doble toque que contestaba dos preguntas; sin paso atrás; foco perdido tras cada respuesta; desborde a 320 px; CHANGELOG que no cuadraba con git.
+- Corregido todo lo anterior. Nuevo `npm run e2e:camino`: 22 comprobaciones en navegador real con el reloj fijado. Las evals fijan la tabla del INE, las fuentes, el mapa de intereses y el resumen de PEPE.
+- Lecciones de mecánica: un guardado contra el doble toque basado en `Date.now()` se rompe con el reloj fijado en pruebas (se usa un temporizador); un componente declarado dentro de otro se vuelve a montar en cada pintado y pierde el foco; recortar caracteres en un campo controlado convierte «4,9» en 49 (mejor avisar).
+- Sin tocar (preexistente): `.onda-toque` desborda el documento 0,3 s en cada toque en móvil; los actos de la semilla salen con fecha ISO; las frases que invitan a afiliarse en `voto.ts` («simpatizante, afiliado o voluntario») siguen y son decisión de Dirección.
+- El contenedor se reemplaza entre sesiones y puede reiniciarse a mitad: se pierden procesos, y a veces el clon y `node_modules`. Clonar, `npm ci` y seguir.
+- Un subagente que usa Write o Edit se queda esperando un permiso: en el encargo hay que pedirle que escriba solo con Bash.
 - `scripts/rotulo-movil.mjs` entra con la contraseña del owner: solo funciona con la app en demo.
-- 55 comprobaciones e2e en demo, 11 de humo en comunidad, 24 mediciones del rótulo.
+- 55 comprobaciones e2e en demo, 22 del camino, 11 de humo en comunidad, 24 mediciones del rótulo.
 - Pendiente: probar el espacio del miembro en `comunidad` con base real (en local no hay Postgres); clave de modelo en Vercel; fusión de la solicitud 3 por el owner.
