@@ -50,7 +50,11 @@ export interface EntradaVoto {
 
 export type Municipales = 'si' | 'si_con_tramite' | 'no';
 
+export type Via = 'nacional' | 'ue' | 'acuerdo' | 'ninguna';
+
 export interface ResultadoVoto {
+  /** Por dónde le llega el voto municipal a la persona. */
+  via: Via;
   generales: boolean;
   autonomicas: boolean;
   municipales: Municipales;
@@ -63,14 +67,14 @@ export interface ResultadoVoto {
 export function puedoVotar(e: EntradaVoto): ResultadoVoto {
   if (e.nacionalidadEspanola) {
     return {
-      generales: true, autonomicas: true, municipales: 'si', tramite: null, plazo: null,
+      via: 'nacional', generales: true, autonomicas: true, municipales: 'si', tramite: null, plazo: null,
       explicacion: 'Con nacionalidad española votas en todas las elecciones. Comprueba que estás en el censo de tu municipio.',
       camino: 'Ya eres votante. Puedes dar el paso a simpatizante, afiliado o voluntario.',
     };
   }
   if (e.pasaporteUE) {
     return {
-      generales: false, autonomicas: false, municipales: 'si_con_tramite',
+      via: 'ue', generales: false, autonomicas: false, municipales: 'si_con_tramite',
       tramite: 'Estar empadronado y declarar tu voluntad de votar en España ante el INE o tu ayuntamiento.',
       plazo: `Hasta el ${PLAZOS.ueHasta}`,
       explicacion: 'Como ciudadano de otro país de la UE votas en las municipales si lo declaras a tiempo. No votas en generales ni autonómicas.',
@@ -80,7 +84,7 @@ export function puedoVotar(e: EntradaVoto): ResultadoVoto {
   const anos = PAISES_ACUERDO[e.pais];
   if (anos && e.residenciaLegal && e.anosResidencia >= anos) {
     return {
-      generales: false, autonomicas: false, municipales: 'si_con_tramite',
+      via: 'acuerdo', generales: false, autonomicas: false, municipales: 'si_con_tramite',
       tramite: 'Pedir la inscripción en el censo electoral de extranjeros (CERE), por internet con Cl@ve o en tu ayuntamiento.',
       plazo: `Del ${PLAZOS.acuerdoDesde} al ${PLAZOS.acuerdoHasta}`,
       explicacion: `${e.pais} tiene acuerdo de voto con España. Con ${anos} años o más de residencia legal votas en las municipales si pides la inscripción en plazo. Hay que pedirla en cada elección, aunque ya votaras antes.`,
@@ -89,7 +93,7 @@ export function puedoVotar(e: EntradaVoto): ResultadoVoto {
   }
   if (anos && e.residenciaLegal) {
     return {
-      generales: false, autonomicas: false, municipales: 'no', tramite: null, plazo: null,
+      via: 'ninguna', generales: false, autonomicas: false, municipales: 'no', tramite: null, plazo: null,
       explicacion: `${e.pais} tiene acuerdo de voto, pero exige ${anos} años de residencia legal y aún no los cumples.`,
       camino: PAISES_HISPANOAMERICANOS.includes(e.pais)
         ? 'Con dos años de residencia legal puedes pedir la nacionalidad española y, con ella, votar en todo.'
@@ -98,7 +102,7 @@ export function puedoVotar(e: EntradaVoto): ResultadoVoto {
   }
   const iberoamericano = PAISES_HISPANOAMERICANOS.includes(e.pais);
   return {
-    generales: false, autonomicas: false, municipales: 'no', tramite: null, plazo: null,
+    via: 'ninguna', generales: false, autonomicas: false, municipales: 'no', tramite: null, plazo: null,
     explicacion: anos
       ? 'El voto municipal por acuerdo exige residencia legal en España.'
       : `${e.pais || 'Tu país'} no tiene acuerdo de voto municipal con España.`,
@@ -132,15 +136,36 @@ export const fechaLarga = (iso: string) => new Intl.DateTimeFormat('es-ES', { da
 /** Las fechas del motor van en ISO: así se escriben como las lee una persona. */
 export const fechasLegibles = (s: string) => s.replace(/\d{4}-\d{2}-\d{2}/g, fechaLarga);
 
+/** El único reloj de este archivo: el día de hoy en Madrid, para quien llama. El motor no lo usa por su cuenta. */
+export const hoyMadrid = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date());
+
+export interface LecturaVoto { etiqueta: string; plazo: SituacionPlazo; cerrado: boolean; tramiteAbierto: boolean; nota: string | null; aviso: boolean; celebradas: boolean }
+/** Cómo se cuenta un resultado un día concreto. La usan el camino y «¿Puedo votar?», para que digan lo mismo cuando el plazo cierra. */
+export function leerVoto(r: ResultadoVoto, hoy: string): LecturaVoto {
+  const plazo = situacionPlazo(r.plazo, hoy);
+  const celebradas = hoy > ELECCIONES.municipales;
+  const cerrado = plazo.estado === 'cerrado';
+  const etiqueta = r.municipales === 'si' ? 'Sí' : r.municipales === 'no' ? 'Todavía no' : cerrado ? 'Plazo cerrado' : 'Con un trámite';
+  let nota: string | null = null;
+  if (celebradas) nota = `Las municipales del ${fechaLarga(ELECCIONES.municipales)} ya se celebraron.`;
+  else if (plazo.estado === 'abierto') nota = plazo.dias === 0 ? 'El plazo termina hoy.' : plazo.dias === 1 ? 'Queda 1 día de plazo.' : `Quedan ${plazo.dias} días de plazo.`;
+  else if (plazo.estado === 'no_abierto' && plazo.fecha) nota = `El plazo se abre el ${fechaLarga(plazo.fecha)}.`;
+  else if (cerrado && plazo.fecha) nota = r.via === 'ue'
+    ? `El plazo para declarar tu voluntad de votar terminó el ${fechaLarga(plazo.fecha)}. Si ya la declaraste, ahora o en unas municipales anteriores, sigue vigente: comprueba que estás en el censo electoral. Si no, el INE fijó ese día como límite para estas municipales.`
+    : `El plazo para pedir la inscripción terminó el ${fechaLarga(plazo.fecha)}. El INE desestima las solicitudes fuera de plazo: si no la pediste a tiempo, en estas municipales no podrás votar. Si la pediste, comprueba que estás en el censo electoral.`;
+  return { etiqueta, plazo, cerrado, tramiteAbierto: !!r.tramite && !cerrado && !celebradas, nota, aviso: cerrado && !celebradas, celebradas };
+}
+
 /** Resumen general que da PEPE sin modelo. Sale de las mismas tablas que el camino, para que no se contradigan. */
-export function resumenVoto(): string {
+export function resumenVoto(hoy?: string): string {
+  const ya = (limite: string) => (hoy && hoy > limite ? ' Ese plazo ya terminó.' : '');
   const lista = (anos: number) => Object.keys(PAISES_ACUERDO).filter((p) => PAISES_ACUERDO[p] === anos).sort((a, b) => a.localeCompare(b, 'es'));
   const y = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} y ${x[x.length - 1]}` : x[0] ?? '');
   return [
     `Depende de tu nacionalidad y de tus años de residencia legal. Las municipales son el ${fechaLarga(ELECCIONES.municipales)}.`,
     '· Con nacionalidad española votas en todas las elecciones.',
-    `· Con pasaporte de otro país de la Unión Europea votas en las municipales si estás empadronado y declaras tu voluntad de votar: hasta el ${fechaLarga(PLAZOS.ueHasta)}.`,
-    `· Si tu país tiene acuerdo de voto, pides la inscripción en el censo entre el ${fechaLarga(PLAZOS.acuerdoDesde)} y el ${fechaLarga(PLAZOS.acuerdoHasta)}. Con cinco años de residencia legal: ${y(lista(5))}. Con tres: ${y(lista(3))}.`,
+    `· Con pasaporte de otro país de la Unión Europea votas en las municipales si estás empadronado y declaras tu voluntad de votar: hasta el ${fechaLarga(PLAZOS.ueHasta)}.${ya(PLAZOS.ueHasta)}`,
+    `· Si tu país tiene acuerdo de voto, pides la inscripción en el censo entre el ${fechaLarga(PLAZOS.acuerdoDesde)} y el ${fechaLarga(PLAZOS.acuerdoHasta)}.${ya(PLAZOS.acuerdoHasta)} Con cinco años de residencia legal: ${y(lista(5))}. Con tres: ${y(lista(3))}.`,
     'Tu caso, paso a paso, está en «Tu camino para poder votar», dentro de tu espacio, y en «¿Puedo votar?» (/puedo-votar).',
     'Fuente: INE, censo electoral de extranjeros residentes.',
   ].join('\n');

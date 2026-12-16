@@ -2,7 +2,7 @@
 // si no, o si n8n falla, responde en modo local con intenciones deterministas.
 import { q, uno, auditar, emitir, nuevaCorrelacion } from './db';
 import { buscarFichas } from './operaciones';
-import { resumenVoto } from './voto';
+import { hoyMadrid, resumenVoto } from './voto';
 
 export interface RespuestaPepe { texto: string; herramienta: string | null; modo: 'n8n' | 'local' }
 
@@ -46,7 +46,7 @@ async function local(mensaje: string, equipo: boolean, actor: string): Promise<{
   }
   if (/\b(vot|censo|cere|elecci)/.test(m)) {
     return {
-      texto: resumenVoto(),
+      texto: resumenVoto(hoyMadrid()),
       herramienta: 'puedo_votar',
     };
   }

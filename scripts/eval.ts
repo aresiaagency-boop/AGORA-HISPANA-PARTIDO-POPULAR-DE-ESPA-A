@@ -1,7 +1,7 @@
 // Evaluaciones. Lo que no se mide no mejora: cada motor determinista tiene sus
 // casos en eval/*.jsonl y un fallo aquí rompe `npm run check`.
 import { readFileSync } from 'node:fs';
-import { ELECCIONES, FUENTE_CENSO, FUENTE_MESA, FUENTE_VOTO, PAISES_ACUERDO, PAISES_VOTO, PLAZOS, puedoVotar, resumenVoto, situacionPlazo } from '../src/lib/voto';
+import { ELECCIONES, FUENTE_CENSO, FUENTE_MESA, FUENTE_VOTO, PAISES_ACUERDO, PAISES_VOTO, PLAZOS, leerVoto, puedoVotar, resumenVoto, situacionPlazo } from '../src/lib/voto';
 import { decidir, evaluarHook, generarGuion, puntuar, revisarLimites, type PatronId } from '../src/lib/estudio';
 import { FICHAS, OPORTUNIDADES } from '../src/lib/semilla';
 import { manifiesto } from '../src/lib/orb-events';
@@ -147,6 +147,29 @@ const informe = (nombre: string, total: number, malos: string[]) => {
     // PEPE y el camino cuentan lo mismo: todos los países, el plazo de la UE y fechas escritas para personas.
     const rv = resumenVoto();
     for (const p of Object.keys(ine)) if (!rv.includes(p)) malos.push(`el resumen de PEPE no nombra ${p}`);
+    const cinco = rv.slice(rv.indexOf('Con cinco años'), rv.indexOf('Con tres:'));
+    const tres = rv.slice(rv.indexOf('Con tres:'), rv.indexOf('Tu caso'));
+    for (const [p, a] of Object.entries(ine)) if ((a === 3 ? tres : cinco).includes(p) === false || (a === 3 ? cinco : tres).includes(p)) malos.push(`el resumen de PEPE pone a ${p} en el grupo de años equivocado`);
+    if (/ya terminó/.test(resumenVoto('2026-12-16')) || (resumenVoto('2026-12-31').match(/ya terminó/g) ?? []).length !== 1 || (resumenVoto('2027-01-16').match(/ya terminó/g) ?? []).length !== 2) malos.push('el resumen de PEPE no dice bien qué plazos han terminado');
+    // PEPE responde con ese resumen y no con un texto propio: se mira su código porque responder exige base de datos.
+    const pepe = readFileSync(new URL('../src/lib/pepe.ts', import.meta.url), 'utf8');
+    if (!pepe.includes('resumenVoto(hoyMadrid())') || /Paraguay|acuerdoDesde|acuerdoHasta/.test(pepe)) malos.push('PEPE vuelve a escribir por su cuenta los datos de voto');
+    // Lo que se cuenta cuando el plazo cierra, igual en el camino y en «¿Puedo votar?».
+    const rAcuerdo = puedoVotar({ nacionalidadEspanola: false, pasaporteUE: false, pais: 'Colombia', residenciaLegal: true, anosResidencia: 6 });
+    const rUe = puedoVotar({ nacionalidadEspanola: false, pasaporteUE: true, pais: '', residenciaLegal: true, anosResidencia: 1 });
+    const rNac = puedoVotar({ nacionalidadEspanola: true, pasaporteUE: false, pais: '', residenciaLegal: true, anosResidencia: 0 });
+    if (rAcuerdo.via !== 'acuerdo' || rUe.via !== 'ue' || rNac.via !== 'nacional') malos.push('la vía del voto no se identifica bien');
+    const abierto = leerVoto(rAcuerdo, '2026-12-16');
+    if (abierto.etiqueta !== 'Con un trámite' || !abierto.tramiteAbierto || abierto.aviso || abierto.nota !== 'Quedan 30 días de plazo.') malos.push(`acuerdo con plazo abierto: ${JSON.stringify(abierto)}`);
+    const cerA = leerVoto(rAcuerdo, '2027-01-16');
+    if (cerA.etiqueta !== 'Plazo cerrado' || cerA.tramiteAbierto || !cerA.aviso || !/desestima/.test(cerA.nota ?? '') || !/15 de enero de 2027/.test(cerA.nota ?? '')) malos.push(`acuerdo con plazo cerrado: ${JSON.stringify(cerA)}`);
+    const cerU = leerVoto(rUe, '2026-12-31');
+    if (cerU.etiqueta !== 'Plazo cerrado' || cerU.tramiteAbierto || !/sigue vigente/.test(cerU.nota ?? '') || /desestima/.test(cerU.nota ?? '')) malos.push(`UE con plazo cerrado: ${JSON.stringify(cerU)}`);
+    if (leerVoto(rUe, '2026-12-30').nota !== 'El plazo termina hoy.') malos.push('el último día de la UE debe decir que termina hoy');
+    const nac = leerVoto(rNac, '2027-01-16');
+    if (nac.etiqueta !== 'Sí' || nac.nota !== null || nac.aviso) malos.push(`con nacionalidad no hay plazo que avisar: ${JSON.stringify(nac)}`);
+    const pasadas = leerVoto(rNac, '2027-05-24');
+    if (!pasadas.celebradas || !/ya se celebraron/.test(pasadas.nota ?? '') || leerVoto(rNac, '2027-05-23').celebradas) malos.push('pasado el día de votación hay que decir que ya se celebraron, y no antes');
     if (!rv.includes('30 de diciembre de 2026') || !rv.includes('15 de enero de 2027') || !rv.includes('23 de mayo de 2027') || /\d{4}-\d{2}-\d{2}/.test(rv)) malos.push('el resumen de PEPE no da las fechas completas o las da en ISO');
   }
   const enMenu = GRUPOS.flatMap((g) => g.codigos);

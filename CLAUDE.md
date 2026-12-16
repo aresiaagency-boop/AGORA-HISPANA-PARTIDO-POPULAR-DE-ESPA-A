@@ -25,7 +25,7 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 | `npm run check` | typecheck + eval + build. **Obligatorio antes de cada commit** |
 | `npm run n8n` | Regenera el flujo de PEPE (`APP_ORIGEN=https://… npm run n8n`) |
 | `npm run e2e` | 55 comprobaciones de extremo a extremo (en demo). `node scripts/e2e-comunidad.mjs` es el humo del modo comunidad. Necesita la app recién arrancada |
-| `npm run e2e:camino` | 22 comprobaciones del camino para votar en navegador real (demo, con `ALTA_LISTA_PRUEBA=demo1@agora.invalid` y el mismo `AUTH_SECRET`) |
+| `npm run e2e:camino` | 25 comprobaciones del camino para votar en navegador real (demo, con `ALTA_LISTA_PRUEBA=demo1@agora.invalid` y el mismo `AUTH_SECRET`) |
 | `node scripts/capturas.mjs` | QA visual con capturas (escritorio, tablet, móvil) |
 
 ## Mapa
@@ -84,6 +84,7 @@ Plataforma viva de la comunidad hispanoamericana de Baleares, construida como
 
 ## Reglas de revisión
 - `npm run check` en verde. Los evals nuevos acompañan a cada regla nueva.
+- Si el cambio toca el espacio del miembro, «¿Puedo votar?» o `voto.ts`: `npm run e2e:camino` en verde.
 - Si el cambio toca una pantalla: capturas en escritorio (1440×900), tablet (1180×820 y 820×1180) y móvil (390×844), y comparación con `docs/referencias/mission-control.md`.
 - Maker y Verifier son agentes distintos: quien hace el cambio no lo da por bueno. El Verifier arranca la app, ejecuta evals y capturas, y revisa logs.
 - El Verifier trabaja en su propio worktree y en otro puerto: `pkill -f next-server` mata los servidores de todos los agentes del directorio.

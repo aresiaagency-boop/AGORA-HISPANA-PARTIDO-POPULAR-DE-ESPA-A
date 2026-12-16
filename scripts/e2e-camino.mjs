@@ -11,14 +11,23 @@ const ok = (c, n, d = '') => { if (!c) fallos += 1; console.log(`${c ? '✓' : '
 const galleta = execSync(`npx tsx -e "import { sellar } from './src/lib/auth'; console.log(sellar({ email: 'demo1@agora.invalid', nombre: 'Persona', rol: 'persona', via: 'google' }, 3600))"`, { encoding: 'utf8' }).trim().split('\n').pop();
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 
+// Mientras se recorre el camino no debe salir nada del dispositivo. Solo se admiten las precargas de Next:
+// GET a esta misma app, a una ruta conocida y sin más parámetro que `_rsc`. Cualquier otra petición cuenta como salida.
 const salidas = [];
-async function abrir(hoy, ancho = 390, alto = 844) {
+const RUTAS = /^\/(_next\/.*|mi-espacio|programa|puedo-votar|servicios|privacidad|baja|alta|entrar)?$/;
+const admitida = (r) => {
+  const u = new URL(r.url());
+  return r.method() === 'GET' && u.origin === new URL(B).origin && RUTAS.test(u.pathname) && [...u.searchParams.keys()].every((k) => k === '_rsc' || (u.pathname === '/baja' && (k === 'e' || k === 't')));
+};
+async function abrir(hoy, ancho = 390, alto = 844, antes = null) {
   const ctx = await b.newContext({ viewport: { width: ancho, height: alto } });
-  await ctx.addCookies([{ name: 'agora_sesion', value: galleta, url: B }]);
+  await ctx.addCookies([{ name: 'agora_sesion', value: galleta, url: B, httpOnly: true }]);
   const p = await ctx.newPage();
+  if (antes) await p.addInitScript(antes);
   await p.clock.setFixedTime(new Date(hoy));
-  p.on('request', (r) => { if (r.method() !== 'GET' || /Colombia|Reino|anos=|pais=/i.test(decodeURIComponent(r.url()))) salidas.push(`${r.method()} ${r.url()}`); });
   await p.goto(B + '/mi-espacio'); await p.waitForTimeout(900);
+  // Se vigila desde que la página está cargada: a partir de aquí todo lo que salga lo provoca el camino.
+  p.on('request', (r) => { if (!admitida(r)) salidas.push(`${r.method()} ${r.url()}`); });
   const c = p.locator('.camino');
   const pausa = () => p.waitForTimeout(480); // el camino ignora un segundo toque durante 400 ms
   const u = {
@@ -53,8 +62,10 @@ async function abrir(hoy, ancho = 390, alto = 844) {
 
   await c.locator('label.paso input').first().check(); t = await texto();
   ok(t.includes('Llevas 1 de 5 pasos'), 'marcar un paso mueve el contador', t);
-  const guardado = await p.evaluate(() => ({ local: Object.keys(localStorage), sesion: Object.keys(sessionStorage), url: location.search }));
-  ok(guardado.local.length === 0 && guardado.sesion.length === 0 && guardado.url === '', 'ni respuestas ni casillas quedan en el dispositivo', JSON.stringify(guardado));
+  const guardado = await p.evaluate(async () => ({ local: Object.keys(localStorage), sesion: Object.keys(sessionStorage), url: location.search + location.hash, galletas: document.cookie, bases: (await indexedDB.databases?.() ?? []).map((d) => d.name), caches: await caches.keys() }));
+  const galletas = (await ctx.cookies()).map((x) => x.name);
+  ok(guardado.local.length === 0 && guardado.sesion.length === 0 && guardado.url === '' && guardado.galletas === '' && guardado.bases.length === 0 && guardado.caches.length === 0 && galletas.join() === 'agora_sesion',
+    'ni respuestas ni casillas quedan en el dispositivo: almacenamiento, cookies, bases, cachés y URL', JSON.stringify({ ...guardado, galletas }));
   await nuevo();
   await no(); await no(); await pais('Colombia'); await si(); await anos(5); t = await texto();
   ok(t.includes('Llevas 0 de 5 pasos'), '«Empezar de nuevo» borra las casillas', t);
@@ -97,7 +108,34 @@ async function abrir(hoy, ancho = 390, alto = 844) {
   ok(m.doc <= 320 && m.fuera.length === 0, 'a 320 px nada se sale de su caja', JSON.stringify(m));
   await ctx.close();
 }
-ok(salidas.length === 0, 'ninguna petición lleva respuestas ni hay envíos durante el camino', salidas.join(' · '));
+{
+  // Una clave que dejó una versión anterior no se lee: las casillas empiezan vacías.
+  const { no, pais, si, anos, texto, ctx } = await abrir('2026-12-16T10:00:00Z', 390, 844, () => { try { localStorage.setItem('agora-camino', '{"tramite":true,"justificante":true,"censo":true,"mesa":true,"votar":true}'); } catch { /* sin almacenamiento */ } });
+  await no(); await no(); await pais('Colombia'); await si(); await anos(6);
+  const t = await texto();
+  ok(t.includes('Llevas 0 de 5 pasos'), 'una clave antigua en el dispositivo no premarca nada', t);
+  await ctx.close();
+}
+{
+  const { c, si, texto, ctx } = await abrir('2027-05-24T10:00:00Z');
+  await si();
+  const t = await texto();
+  ok(t.includes('ya se celebraron') && await c.locator('label.paso').count() === 0, 'pasado el día de votación no se sigue diciendo «vota el…»', t);
+  await ctx.close();
+}
+ok(salidas.length === 0, 'durante el camino no sale del dispositivo ninguna petición fuera de las precargas de páginas', salidas.join(' · '));
+{
+  // «¿Puedo votar?» cuenta lo mismo que el camino cuando el plazo ha cerrado.
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.addCookies([{ name: 'agora_sesion', value: galleta, url: B, httpOnly: true }]);
+  const p = await ctx.newPage();
+  await p.clock.setFixedTime(new Date('2027-01-20T10:00:00Z'));
+  await p.goto(B + '/puedo-votar'); await p.waitForTimeout(700);
+  await p.getByRole('button', { name: 'Comprobar' }).click(); await p.waitForTimeout(900);
+  const t = (await p.locator('form').innerText()).replace(/\s+/g, ' ');
+  ok(/plazo cerrado/i.test(t) && t.includes('terminó el 15 de enero de 2027') && !/\d{4}-\d{2}-\d{2}/.test(t) && !t.includes('Trámite:'), '«¿Puedo votar?» también dice que el plazo cerró, con fechas legibles', t);
+  await ctx.close();
+}
 await b.close();
 console.log(fallos ? `\n${fallos} comprobaciones fallan.` : '\nTodas las comprobaciones del camino pasan.');
 process.exit(fallos ? 1 : 0);

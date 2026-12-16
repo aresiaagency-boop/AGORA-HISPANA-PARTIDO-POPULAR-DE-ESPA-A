@@ -2,13 +2,11 @@
 // Camino para poder votar: una pregunta por pantalla y, al final, la ruta con su plazo y su fuente oficial.
 // Nada sale del dispositivo ni se guarda en él: calcula el motor determinista de voto.ts y todo vive en memoria.
 import { useEffect, useRef, useState } from 'react';
-import { ELECCIONES, FUENTE_CENSO, FUENTE_MESA, FUENTE_VOTO, PAISES_VOTO, fechaLarga, fechasLegibles, puedoVotar, situacionPlazo, type EntradaVoto } from '@/lib/voto';
+import { ELECCIONES, FUENTE_CENSO, FUENTE_MESA, FUENTE_VOTO, PAISES_VOTO, fechaLarga, fechasLegibles, hoyMadrid, leerVoto, puedoVotar, type EntradaVoto } from '@/lib/voto';
 
 type Paso = 'espanola' | 'ue' | 'pais' | 'residencia' | 'anos' | 'resultado';
 interface PasoRuta { k: string; titulo: string; detalle: string; enlace?: { texto: string; url: string } }
 const VACIO: EntradaVoto = { nacionalidadEspanola: false, pasaporteUE: false, pais: '', residenciaLegal: false, anosResidencia: 0 };
-const hoyMadrid = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date());
-const MUNICIPALES = { si: 'Sí', si_con_tramite: 'Con un trámite', no: 'Todavía no' } as const;
 
 export default function CaminoVoto() {
   // La pila guarda las preguntas ya hechas: permite volver a la anterior.
@@ -33,15 +31,14 @@ export default function CaminoVoto() {
   const anosOk = /^\d{1,2}$/.test(anos.trim());
 
   const r = paso === 'resultado' ? puedoVotar({ ...e, pais: e.pais === 'Otro' ? '' : e.pais }) : null;
-  const sp = r ? situacionPlazo(r.plazo, hoyMadrid()) : null;
-  const cerrado = sp?.estado === 'cerrado';
+  const l = r ? leerVoto(r, hoyMadrid()) : null;
 
   const ruta: PasoRuta[] = [];
-  if (r?.tramite && !cerrado) {
+  if (r?.tramite && l?.tramiteAbierto) {
     ruta.push({ k: 'tramite', titulo: r.tramite, detalle: `${r.plazo ? `Plazo: ${fechasLegibles(r.plazo)}. ` : ''}Se hace en el portal oficial.`, enlace: { texto: 'Abrir el portal del INE', url: FUENTE_VOTO.url } });
     ruta.push({ k: 'justificante', titulo: 'Guarda el justificante de tu solicitud', detalle: 'Te servirá si hay que reclamar.' });
   }
-  if (r && r.municipales !== 'no') {
+  if (r && r.municipales !== 'no' && !l?.celebradas) {
     ruta.push({ k: 'censo', titulo: 'Comprueba que estás en el censo electoral', detalle: 'Se consulta en la Sede electrónica del INE con Cl@ve.', enlace: { texto: 'Abrir la consulta del censo', url: FUENTE_CENSO.url } });
     ruta.push({ k: 'mesa', titulo: 'Localiza tu mesa electoral', detalle: 'Convocadas las elecciones, la Oficina del Censo Electoral te envía a casa la tarjeta censal con tu sección, tu mesa, tu local y su dirección.', enlace: { texto: 'Ver cómo lo explica el INE', url: FUENTE_MESA.url } });
     ruta.push({ k: 'votar', titulo: `Vota el ${fechaLarga(ELECCIONES.municipales)}`, detalle: `${r.autonomicas && ELECCIONES.autonomicas === ELECCIONES.municipales ? 'Elecciones municipales y autonómicas.' : 'Elecciones municipales.'} Tu voto es tuyo y secreto.` });
@@ -86,20 +83,16 @@ export default function CaminoVoto() {
       {r && <>
         {tit('Tu resultado')}
         <div className="tres-cifras">
-          <div><span className="tenue">Municipales</span><b>{cerrado && r.municipales === 'si_con_tramite' ? 'Plazo cerrado' : MUNICIPALES[r.municipales]}</b></div>
+          <div><span className="tenue">Municipales</span><b>{l?.etiqueta}</b></div>
           <div><span className="tenue">Autonómicas</span><b>{r.autonomicas ? 'Sí' : 'No'}</b></div>
           <div><span className="tenue">Generales</span><b>{r.generales ? 'Sí' : 'No'}</b></div>
         </div>
         <p>{r.explicacion}</p>
-        {sp?.estado === 'abierto' && <p className="nota">{sp.dias === 0 ? 'El plazo termina hoy.' : sp.dias === 1 ? 'Queda 1 día de plazo.' : `Quedan ${sp.dias} días de plazo.`}</p>}
-        {sp?.estado === 'no_abierto' && sp.fecha && <p className="nota">El plazo se abre el {fechaLarga(sp.fecha)}.</p>}
-        {cerrado && sp?.fecha && <>
-          <p className="nota aviso">El plazo para este trámite terminó el {fechaLarga(sp.fecha)}. Si lo hiciste a tiempo, sigue los pasos de abajo. Si no, mira en el portal oficial qué opciones quedan.</p>
-          <div className="linea"><a className="boton" href={FUENTE_VOTO.url} target="_blank" rel="noopener noreferrer">Abrir el portal del INE ↗</a></div>
-        </>}
-        {r.camino && !cerrado && <p className="nota">{r.camino}</p>}
+        {l?.nota && <p className={l.aviso ? 'nota aviso' : 'nota'}>{l.nota}</p>}
+        {l?.aviso && <div className="linea"><a className="boton" href={FUENTE_VOTO.url} target="_blank" rel="noopener noreferrer">Abrir el portal del INE ↗</a></div>}
+        {r.camino && !l?.cerrado && !l?.celebradas && <p className="nota">{r.camino}</p>}
         {ruta.length > 0 && <>
-          <h4 className="pregunta">{cerrado ? 'Si lo pediste a tiempo' : 'Tu ruta, paso a paso'}</h4>
+          <h4 className="pregunta">{l?.cerrado ? 'Si lo pediste a tiempo' : 'Tu ruta, paso a paso'}</h4>
           <div className="progreso" role="progressbar" aria-valuenow={llevas} aria-valuemin={0} aria-valuemax={ruta.length} aria-label="Pasos hechos"><i style={{ width: `${(llevas / ruta.length) * 100}%` }} /></div>
           <p className="tenue mono">Llevas {llevas} de {ruta.length} pasos · las casillas son para esta visita, no se guardan</p>
           {ruta.map((x, i) => (
