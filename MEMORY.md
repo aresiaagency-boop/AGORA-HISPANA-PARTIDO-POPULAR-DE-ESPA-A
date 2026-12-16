@@ -165,3 +165,5 @@ Construida la beta completa: consola con 21 secciones, Mission Control en vivo c
 - La migración 005 se corrigió antes de aplicarse en ninguna base que persista (staging va en memoria). Usa `IF NOT EXISTS`.
 - `VERSION_TEXTOS` pasa a `v2-2026-12` por la finalidad nueva.
 - 77 comprobaciones e2e, 25 del camino, 33 de Creadores y CRM.
+- Segunda verificación de la 3.3.0 (commit 46b3d45): INTERRUMPIDA. El Verifier se quedó sin cuota de uso a las 03:2x (se repone a las 05:10, hora de Madrid) y no entregó veredicto. Las correcciones las ha probado solo el Maker: check en verde, e2e 77, camino 25, Creadores 33, humo de comunidad 11. No fusionar la solicitud 3 hasta que el Verifier termine esa pasada; se le reanuda con un mensaje, no con un agente nuevo.
+- Guía del piloto para el owner: documento «ÁGORA HISPANA · Guía paso a paso para el piloto con datos reales» (Claude Docs).
