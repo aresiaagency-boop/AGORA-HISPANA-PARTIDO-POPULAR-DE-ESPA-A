@@ -14,10 +14,10 @@ import FormVoto from '@/components/FormVoto';
 import FichaAfiliado from '@/components/FichaAfiliado';
 import FichaPropuesta from '@/components/FichaPropuesta';
 import PanelMiembros from '@/components/PanelMiembros';
-import { FINALIDADES, INTERESES } from '@/lib/textos';
+import { FINALIDADES, INTERESES, NOMBRE_FINALIDAD } from '@/lib/textos';
 import { tituloTema } from '@/lib/creadores';
 import { TEMAS } from '@/lib/programa';
-import { porTemas } from '@/lib/propuestas';
+import { porTemas, publicable } from '@/lib/propuestas';
 import { ORIGEN } from '@/lib/modo';
 import { AGENTES } from '@/lib/agentes';
 import { kpis } from '@/lib/observatorio';
@@ -161,13 +161,13 @@ async function Afiliados() {
     ['Por municipio', 'perfiles activos', cuenta(activos.map((f) => f.municipio))],
     ['Por país de origen', 'lo indica cada persona, si quiere', cuenta(activos.map((f) => f.pais_origen))],
     ['Intereses marcados', 'una persona puede marcar varios', INTERESES.map((i): [string, number] => [i, activos.filter((f) => lista(f.intereses).includes(i)).length])],
-    ['Consentimientos vigentes', 'por finalidad', Object.keys(FINALIDADES).map((k): [string, number] => [k.replaceAll('_', ' '), activos.filter((f) => String(f.finalidades ?? '').split(', ').includes(k)).length])],
+    ['Consentimientos vigentes', 'por finalidad', Object.keys(FINALIDADES).map((k): [string, number] => [NOMBRE_FINALIDAD[k] ?? k, activos.filter((f) => String(f.finalidades ?? '').split(', ').includes(k)).length])],
   ];
   return (
     <>
       <Panel titulo="CRM de la comunidad" meta="contado en la base, ahora">
         <div className="kpis" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>{cifras.map(([t, n]) => <div key={t} className="kpi"><span>{t}</span><b>{n}</b></div>)}</div>
-        <p className="nota">Son recuentos de lo que cada persona ha dado con su consentimiento. No hay puntuación ni perfil político de nadie: de los apoyos a propuestas se guarda el total por propuesta y por tema, no quién apoya qué, y las respuestas del camino para votar no se guardan.</p>
+        <p className="nota">Son recuentos de lo que cada persona ha dado con su consentimiento. No hay puntuación ni perfil político de nadie. De los apoyos a propuestas la consola enseña el total por propuesta y por tema, nunca quién apoya qué: de cada apoyo se guarda una huella, no un nombre. Las respuestas del camino para votar no se guardan.</p>
       </Panel>
       <div className="dos">
         {grupos.map(([titulo, meta, datos]) => { const max = Math.max(0, ...datos.map((d) => d[1])); return (
@@ -306,15 +306,16 @@ async function Creadores() {
   const temas = await porTemas();
   const de = (e: string) => filas.filter((f) => f.estado === e);
   const apoyos = de('publicada').reduce((n, f) => n + f.apoyos, 0);
+  const otras = filas.filter((f) => f.estado !== 'recibida' && f.estado !== 'publicada');
   const max = Math.max(0, ...temas.map((t) => t.apoyos));
   const lista = TEMAS.map((t) => ({ id: t.id, titulo: t.titulo }));
-  const ficha = (f: (typeof filas)[number]) => <FichaPropuesta key={f.id} temas={lista} p={{ id: f.id, titulo: f.titulo, texto: f.texto, tema: f.tema, temaTitulo: tituloTema(f.tema), ambito: f.ambito, municipio: f.municipio, estado: f.estado, autor: f.autor, apoyos: f.apoyos, creada: fecha.format(new Date(f.creada)), nota: f.nota_direccion }} />;
+  const ficha = (f: (typeof filas)[number]) => <FichaPropuesta key={f.id} temas={lista} p={{ deMiembro: !!f.persona_id, publicable: publicable(f), id: f.id, titulo: f.titulo, texto: f.texto, tema: f.tema, temaTitulo: tituloTema(f.tema), ambito: f.ambito, municipio: f.municipio, estado: f.estado, autor: f.autor, apoyos: f.apoyos, creada: fecha.format(new Date(f.creada)), nota: f.nota_direccion }} />;
   const cifras: [string, number][] = [['Por revisar', de('recibida').length], ['Publicadas', de('publicada').length], ['Apoyos', apoyos], ['Temas con propuestas', temas.filter((t) => t.id && t.propuestas > 0).length]];
   return (
     <>
       <Panel titulo="Creadores de propuestas" meta="contado en la base, ahora">
         <div className="kpis" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>{cifras.map(([t, n]) => <div key={t} className="kpi"><span>{t}</span><b>{n}</b></div>)}</div>
-        <p className="nota">Cada propuesta la escribe un miembro aprobado con la guía de PEPE y espera aquí hasta que Dirección la publica. De los apoyos se guarda el recuento y una huella que impide contar dos veces, no quién apoya qué.</p>
+        <p className="nota">Cada propuesta la escribe un miembro aprobado con la guía de PEPE y espera aquí hasta que Dirección la publica. De cada apoyo se guarda una huella que impide contarlo dos veces; la consola enseña recuentos, nunca quién apoya qué.</p>
       </Panel>
       <Panel titulo="Apoyos por tema" meta="propuestas publicadas">
         <div className="barras-lista">{temas.map((t) => (
@@ -325,7 +326,7 @@ async function Creadores() {
       </Panel>
       <Panel titulo="Por revisar" meta={`${de('recibida').length}`}>{!de('recibida').length && <p className="tenue">Nada pendiente.</p>}{de('recibida').map(ficha)}</Panel>
       <Panel titulo="Publicadas" meta={`${de('publicada').length}`}>{!de('publicada').length && <p className="tenue">Ninguna todavía.</p>}{de('publicada').map(ficha)}</Panel>
-      <Panel titulo="Descartadas y retiradas" meta={`${de('descartada').length + de('retirada').length}`}>{[...de('descartada'), ...de('retirada')].map(ficha)}{!(de('descartada').length + de('retirada').length) && <p className="tenue">Ninguna.</p>}</Panel>
+      <Panel titulo="Descartadas, retiradas y cerradas" meta={`${otras.length}`}>{otras.map(ficha)}{!otras.length && <p className="tenue">Ninguna.</p>}</Panel>
     </>
   );
 }

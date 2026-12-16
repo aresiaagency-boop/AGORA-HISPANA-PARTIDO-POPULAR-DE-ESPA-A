@@ -50,7 +50,7 @@ export default function Creador({ municipio, consiente, consentimiento }: { muni
               <b>{r.tema.titulo}</b> <span className="tenue">· {r.tema.medidas.length} {r.tema.medidas.length === 1 ? 'medida' : 'medidas'} en el programa</span>
               {r.entero
                 ? <p className="tenue">Este tema se lee entero, con todas sus medidas.</p>
-                : r.medidas.length > 0 && <><span className="tenue">{r.coinciden ? 'Medidas del programa que usan tus mismas palabras:' : 'Así empieza este tema en el programa:'}</span><ul className="medidas">{r.medidas.map(([n, t]) => <li key={String(n)}><span className="mono">Medida {n}</span><span>{t}</span></li>)}</ul></>}
+                : r.medidas.length > 0 && <><span className="tenue">Así empieza este tema en el programa:</span><ul className="medidas">{r.medidas.map(([n, t]) => <li key={String(n)}><span className="mono">Medida {n}</span><span>{t}</span></li>)}</ul></>}
               <a className="boton" href={`/programa#${r.tema.id}`} target="_blank" rel="noopener noreferrer">Ver el tema entero ↗</a>
             </div>
           ))}

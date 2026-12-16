@@ -129,16 +129,34 @@ const informe = (nombre: string, total: number, malos: string[]) => {
     ['No hay pediatra por las tardes en el centro de salud', 'sanidad'], ['Quiero pedir la nacionalidad y tardan años', 'nacionalidad'],
     ['Más policía en el barrio por los robos', 'seguridad'], ['Subir las pensiones mínimas', 'pensiones'],
     ['Preparo una fiesta con música', null], ['zzzz qqqq xxxx yyyy', null], ['', null],
+    ['Prohibir las corridas de toros', null], ['Más carriles bici y menos coches', null], ['Quiero pagar con tarjeta Visa', null],
   ];
   for (const [t, esperado] of casos) if (primero(t) !== esperado) malos.push(`«${t}» debería ir a ${esperado ?? 'tema nuevo'} y va a ${primero(t) ?? 'tema nuevo'}`);
   // Inmigración y nacionalidad no se trocean: la guía no extrae medidas sueltas de esos temas.
   for (const r of [...relacionar('papeles de extranjería y arraigo'), ...relacionar('pedir la nacionalidad española')]) if ((r.tema.id === 'inmigracion' || r.tema.id === 'nacionalidad') && (r.medidas.length || !r.entero)) malos.push(`la guía extrae medidas sueltas de ${r.tema.id}`);
-  if (!relacionar('El alquiler de la vivienda está muy caro').some((r) => r.tema.id === 'vivienda' && !r.entero && r.medidas.length > 0)) malos.push('vivienda sí enseña medidas del programa');
-  const sueldo = relacionar('El alquiler en mi barrio se lleva medio sueldo').find((r) => r.tema.id === 'vivienda');
-  if (!sueldo || sueldo.medidas.length === 0 || (!sueldo.coinciden && String(sueldo.medidas[0][0]) !== String(sueldo.tema.medidas[0][0]))) malos.push('sin palabras en común, la guía enseña las primeras medidas del tema en su orden');
+  // Las medidas que enseña la guía son las primeras del tema, en el orden del programa: no se eligen por parecido con la idea.
+  const viv = relacionar('El alquiler en mi barrio se lleva medio sueldo').find((r) => r.tema.id === 'vivienda');
+  if (!viv || viv.entero || JSON.stringify(viv.medidas) !== JSON.stringify(viv.tema.medidas.slice(0, 3))) malos.push('la guía tiene que enseñar las tres primeras medidas del tema, en su orden');
+  // Líneas rojas de Creadores, leídas en el código porque ejecutarlas exige base de datos.
+  const fuente = (r: string) => readFileSync(new URL(`../${r}`, import.meta.url), 'utf8');
+  const tabla = fuente('src/lib/esquema.ts').match(/CREATE TABLE IF NOT EXISTS apoyos \(([\s\S]*?)\n\);/)?.[1] ?? '';
+  if (!tabla || /persona|email|creado|timestamptz|actor/.test(tabla)) malos.push('la tabla de apoyos no puede llevar persona, correo ni fecha');
+  const ruta = fuente('src/app/api/v1/mi-espacio/route.ts');
+  const apoyar = ruta.slice(ruta.indexOf("c.accion === 'apoyar'"), ruta.indexOf("c.accion === 'retirar'"));
+  if (!apoyar || /auditar\(|emitir\(|console\./.test(apoyar)) malos.push('apoyar no se audita ni se registra en ningún log: dejaría la lista de quién apoya qué');
+  if (!/INSERT INTO apoyos \(propuesta_id, huella\)/.test(apoyar) || !/await participa\(\)/.test(apoyar)) malos.push('apoyar guarda solo propuesta y huella, y exige el consentimiento');
+  if (!/estado = 'aprobado'/.test(ruta.slice(0, ruta.indexOf("c.accion === 'proponer'")))) malos.push('la ruta del miembro tiene que exigir perfil aprobado antes de cualquier acción');
+  const pepeFuente = fuente('src/lib/pepe.ts');
+  if (/INSERT INTO propuestas \(autor, texto\) VALUES/.test(pepeFuente)) malos.push('PEPE no guarda propuestas con el correo de quien escribe: guía a Creadores');
   if (relacionar('alquiler, impuestos, pensiones, sanidad, colegio y policía').length > 3) malos.push('la guía enseña como mucho tres temas');
   if (tituloTema(null) !== 'Tema nuevo' || tituloTema('vivienda') !== 'Vivienda') malos.push('tituloTema no nombra bien');
   // La huella de un apoyo no lleva el identificador de la persona y cambia con la persona y con la propuesta.
+  const secretoPrevio = process.env.AUTH_SECRET;
+  delete process.env.AUTH_SECRET;
+  let sinSecreto = false;
+  try { huellaApoyo(1, 'x'); } catch { sinSecreto = true; }
+  if (!sinSecreto) malos.push('sin AUTH_SECRET no se puede calcular una huella de apoyo');
+  process.env.AUTH_SECRET = secretoPrevio ?? 'secreto-solo-para-las-evaluaciones-0123456789';
   const h = huellaApoyo(7, '11111111-2222-3333-4444-555555555555');
   if (h !== huellaApoyo(7, '11111111-2222-3333-4444-555555555555') || h === huellaApoyo(8, '11111111-2222-3333-4444-555555555555') || h === huellaApoyo(7, '99999999-2222-3333-4444-555555555555') || /1111|5555/.test(h) || h.length < 24) malos.push('la huella de apoyo no es estable, única y opaca');
   const mapa = { 'Voto y censo': [], Nacionalidad: ['nacionalidad'], 'Homologación de títulos': ['inmigracion'], Vivienda: ['vivienda'], 'Empleo y autónomos': ['empleo', 'autonomos'], 'Familia y educación': ['familia', 'educacion'] };

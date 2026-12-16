@@ -29,7 +29,7 @@ export default function FichaElectoral({ municipio, colegio }: { municipio: stri
         <label className="campo"><span>Tu mesa y colegio electoral (opcional)</span>
           <input value={texto} maxLength={160} onChange={(x) => setTexto(x.target.value)} placeholder="Como viene en tu tarjeta censal: sección, mesa y local" />
         </label>
-        <span className="tenue">Te llega en la tarjeta censal cuando se convocan las elecciones. Lo copias tú; lo ve Dirección y lo puedes borrar cuando quieras. <a href={FUENTE_MESA.url} target="_blank" rel="noopener noreferrer">Cómo lo explica el INE</a></span>
+        <span className="tenue">Te llega en la tarjeta censal cuando se convocan las elecciones. Lo copias tú. Dirección lo ve y puede corregirlo, y tú lo puedes borrar cuando quieras; con la baja se borra. <a href={FUENTE_MESA.url} target="_blank" rel="noopener noreferrer">Cómo lo explica el INE</a></span>
         <div className="linea"><button className="boton primario" disabled={ocupado || texto.trim() === (colegio ?? '')}>Guardar</button>{colegio && <button type="button" className="boton" disabled={ocupado} onClick={() => guardar('')}>Borrar</button>}{estado && <span className="tenue" role="status">{estado}</span>}</div>
       </form>
     </div>

@@ -84,6 +84,8 @@ ok((await fetch(`${B}/api/v1/operaciones/05.01`, { method: 'POST', headers: { co
 {
   const alta = await json('/api/v1/alta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nombre: 'Ana Prueba Demo', intereses: ['Vivienda'], finalidades: { comunicaciones_politicas: true } }) });
   ok(alta.cuerpo?.ok === true, 'alta');
+  const miPend = await json('/api/v1/mi-espacio', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ accion: 'proponer', titulo: 'Propuesta de un perfil pendiente', texto: 'Un perfil que espera aprobación no puede proponer nada todavía.', tema: 'nuevo', ambito: 'Baleares', acepto: true }) });
+  ok(miPend.status === 403, 'un perfil pendiente no puede proponer', JSON.stringify(miPend));
   ok((await json('/api/v1/alta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nombre: 'Ana Prueba Demo', finalidades: {} }) })).status === 400, 'sin consentimiento no hay alta');
   const lista = (await op('05.01')).resultado.personas;
   ok(lista.some((p) => p.nombre === 'Ana Prueba Demo'), 'el perfil aparece en el panel');
@@ -103,12 +105,24 @@ ok((await fetch(`${B}/api/v1/operaciones/05.01`, { method: 'POST', headers: { co
     const mi = (carga) => json('/api/v1/mi-espacio', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(carga) });
     const nueva = { accion: 'proponer', titulo: 'Más frecuencia de autobús entre barrios', texto: 'El autobús pasa cada cuarenta minutos. Propongo duplicar la frecuencia en hora punta.', tema: 'nuevo', ambito: 'Mi municipio' };
     ok((await mi(nueva)).status === 400, 'sin consentimiento expreso no se registra una propuesta');
+    ok((await mi({ accion: 'apoyar', propuesta_id: 1 })).status === 400, 'sin consentimiento expreso no se apoya una propuesta publicada');
+    for (const malo of ['abc', 1.5, -1, 1e12, null, {}]) { const r = await mi({ accion: 'apoyar', propuesta_id: malo, acepto: true }); if (r.status !== 404) { ok(false, 'un identificador que no es un entero válido se rechaza sin error interno', `${JSON.stringify(malo)} → ${r.status}`); break; } if (malo !== null && typeof malo === 'object') ok(true, 'un identificador que no es un entero válido se rechaza sin error interno'); }
+    ok((await mi({ ...nueva, titulo: '\u200B'.repeat(12), acepto: true })).status === 400, 'un título de caracteres invisibles no vale');
     const prop = await mi({ ...nueva, acepto: true });
     ok(prop.status === 200 && prop.cuerpo?.estado === 'recibida', 'con consentimiento la propuesta queda en revisión', JSON.stringify(prop.cuerpo));
     const pid = prop.cuerpo?.propuesta_id;
     ok((await mi({ accion: 'apoyar', propuesta_id: pid })).status === 404, 'una propuesta sin publicar no se puede apoyar');
     ok(!(await (await fetch(`${B}/creadores`, { headers: cab() })).text()).includes('Más frecuencia de autobús entre barrios</b></span>'), 'lo que Dirección no ha publicado no sale en el ranking');
-    ok((await op('13.02', { propuesta_id: pid, decision: 'publicar' })).resultado?.estado === 'publicada', 'Dirección publica la propuesta');
+    const pub = await op('13.02', { propuesta_id: pid, decision: 'publicar' });
+    ok(pub.resultado?.estado === 'publicada' && Number.isInteger(pub.resultado?.aprobacion_id), 'Dirección publica la propuesta y la decisión queda en aprobaciones', JSON.stringify(pub.resultado));
+    ok((await op('13.03', { propuesta_id: pid, titulo: 'Apoyamos sin reservas otra cosa distinta' })).status === 400, 'Dirección no cambia el título que escribió un miembro');
+    await op('13.03', { propuesta_id: pid, texto: 'TEXTO REESCRITO POR DIRECCION', tema: 'vivienda' });
+    const voz = await (await fetch(`${B}/consola/voz`, { headers: cab() })).text();
+    ok(voz.includes('El autobús pasa cada cuarenta minutos') && !voz.includes('TEXTO REESCRITO POR DIRECCION') && voz.includes('Más frecuencia de autobús entre barrios'), 'clasificar no toca ni el título ni el texto del miembro');
+    const buzon = await op('13.01', { texto: 'Propuesta escrita por el equipo desde la consola.' });
+    const pp = await json('/api/v1/pepe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mensaje: 'Propongo que PEPE no guarde esto con mi nombre' }) });
+    ok(pp.cuerpo?.herramienta === 'guiar_a_creadores' && !(await (await fetch(`${B}/consola/voz`, { headers: cab() })).text()).includes('PEPE no guarde esto'), 'PEPE no registra propuestas con el correo de quien escribe: guía a Creadores', JSON.stringify(pp.cuerpo));
+    ok(Number.isInteger(buzon.resultado?.propuesta_id), 'el equipo sí puede anotar una propuesta en el buzón');
     const ap1 = await mi({ accion: 'apoyar', propuesta_id: pid });
     const ap2 = await mi({ accion: 'apoyar', propuesta_id: pid });
     ok(ap1.cuerpo?.apoyos === 1 && ap1.cuerpo?.mio === true && ap2.cuerpo?.apoyos === 0 && ap2.cuerpo?.mio === false, 'el apoyo cuenta una vez por persona y se puede retirar', JSON.stringify([ap1.cuerpo, ap2.cuerpo]));
@@ -120,7 +134,7 @@ ok((await fetch(`${B}/api/v1/operaciones/05.01`, { method: 'POST', headers: { co
     await mi({ accion: 'apoyar', propuesta_id: pid });
     ok((await op('05.06', { persona_id: id })).resultado?.estado === 'borrado', 'borrar afiliado');
     const tras = await (await fetch(`${B}/consola/voz`, { headers: cab() })).text();
-    ok(tras.includes('Retirada por su autor') && tras.includes('Más frecuencia de autobús entre barrios'), 'al borrar a la persona, su propuesta se retira y deja de estar publicada');
+    ok(!tras.includes('Más frecuencia de autobús entre barrios') && !tras.includes('El autobús pasa cada cuarenta minutos'), 'al borrar a la persona se borran sus propuestas, con su texto');
   }
   ok((await json('/api/v1/baja', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ e: 'demo1@agora.invalid', t: 'falsa' }) })).status === 400, 'baja con firma falsa rechazada');
 }

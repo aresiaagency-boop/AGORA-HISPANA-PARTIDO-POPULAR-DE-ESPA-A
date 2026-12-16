@@ -51,8 +51,8 @@ async function local(mensaje: string, equipo: boolean, actor: string): Promise<{
     };
   }
   if (/\b(propuesta|propongo|suger)/.test(m)) {
-    const r = await uno(`INSERT INTO propuestas (autor, texto) VALUES ($1,$2) RETURNING id`, [actor, mensaje.slice(0, 2000)]);
-    return { texto: `Recibida. La he registrado como propuesta ${r!.id} para el equipo.\nPara darle forma, ver cómo encaja con el programa y sumar apoyos, entra en «Creadores de propuestas» (/creadores).`, herramienta: 'registrar_propuesta' };
+    // No se guarda aquí: una propuesta con nombre necesita el consentimiento expreso y pasa por Dirección, y eso ocurre en Creadores.
+    return { texto: 'Buena idea para una propuesta. Para que cuente, dale forma en «Creadores de propuestas» (/creadores): ahí la relaciono con los temas del programa, la revisa Dirección y puede sumar apoyos de otros miembros.', herramienta: 'guiar_a_creadores' };
   }
   const fichas = await buscarFichas(mensaje, 1);
   if (fichas.length) {

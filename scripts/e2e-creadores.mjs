@@ -38,7 +38,8 @@ ok(anchos['Inmigración y extranjería'][0] === '10' && anchos['Vivienda'][0] ==
 
 // Guía de PEPE: mientras se escribe no sale nada del dispositivo.
 const salidas = [];
-const vigila = (r) => { const u = new URL(r.url()); if (r.method() !== 'GET' || !/^\/(_next\/|programa|mi-espacio|creadores|baja|privacidad|alta|entrar|servicios|puedo-votar)?/.test(u.pathname) || /alquiler|barrio|sueldo/i.test(decodeURIComponent(r.url()))) salidas.push(`${r.method()} ${u.pathname}`); };
+// Solo se admiten las precargas de páginas conocidas, sin más parámetro que `_rsc`. Lo demás cuenta como salida.
+const vigila = (r) => { const u = new URL(r.url()); const conocida = /^\/(_next\/.*|programa|mi-espacio|creadores|privacidad|alta|entrar|servicios|puedo-votar)?$/.test(u.pathname) && [...u.searchParams.keys()].every((k) => k === '_rsc'); if (r.method() !== 'GET' || u.origin !== new URL(B).origin || !conocida) salidas.push(`${r.method()} ${u.pathname}${u.search}`); };
 p.on('request', vigila);
 const idea = p.locator('.creador textarea').first();
 await idea.fill('El alquiler en mi barrio se lleva medio sueldo'); await p.waitForTimeout(300);
@@ -58,6 +59,14 @@ await p.getByRole('button', { name: 'Darle forma' }).click(); await p.waitForTim
 ok(await p.locator('.creador select').first().inputValue() === 'vivienda', 'el tema llega elegido según la idea, y se puede cambiar');
 const enviar = p.getByRole('button', { name: 'Enviar a Dirección' });
 ok(await enviar.isDisabled(), 'sin marcar el consentimiento no se puede enviar');
+// El texto del consentimiento se tiene que poder leer: dentro del panel, junto a su casilla, a 390 y a 320.
+for (const ancho of [390, 320]) {
+  await p.setViewportSize({ width: ancho, height: 800 }); await p.waitForTimeout(1000); // deja asentarse la onda del último toque
+  const m = await p.evaluate(() => { const l = document.querySelector('.creador label.marca-casilla'); const c = l.querySelector('input').getBoundingClientRect(); const t = l.querySelector('span').getBoundingClientRect(); const pn = document.querySelector('#crear').getBoundingClientRect(); return { casilla: Math.round(c.width), texto: Math.round(t.width), dentro: t.left >= pn.left && t.right <= pn.right + 1, doc: document.documentElement.scrollWidth, palabras: l.querySelector('span').textContent.length }; });
+  ok(m.casilla <= 30 && m.texto >= 180 && m.dentro && m.doc <= ancho && m.palabras > 100, `a ${ancho} px el consentimiento se lee entero junto a su casilla, con el formulario abierto`, JSON.stringify(m));
+}
+await p.setViewportSize({ width: 390, height: 844 });
+if (CAP) await p.screenshot({ path: `${CAP}/creadores-formulario-movil.png`, fullPage: true });
 await p.locator('.creador input').first().fill('Alquiler asequible para quien trabaja en el barrio');
 await p.locator('.creador input[type=checkbox]').check();
 const [resp] = await Promise.all([p.waitForResponse((r) => r.url().includes('/api/v1/mi-espacio')), enviar.click()]);
@@ -115,7 +124,7 @@ ok((await op('05.03', { email: 'demo1@agora.invalid' })).status === 200, 'Direcc
 await po.goto(B + '/consola/voz'); await po.waitForTimeout(700);
 t = await plano(po.locator('main'));
 const ficha = await plano(po.locator('.tarjeta', { hasText: 'Más citas de extranjería en Palma' }).first());
-ok(ficha.includes('7 apoyos') && !t.includes('demo1@agora.invalid') && /retirada por su autor/i.test(t), 'con la baja desaparecen sus apoyos y su nombre, y su propuesta queda retirada', ficha);
+ok(ficha.includes('7 apoyos') && !t.includes('demo1@agora.invalid') && !t.includes('Alquiler asequible para quien trabaja en el barrio'), 'con la baja desaparecen sus apoyos, su nombre y sus propuestas con su texto', ficha);
 const r = await p.request.post(`${B}/api/v1/mi-espacio`, { data: { accion: 'apoyar', propuesta_id: 1 }, headers: { origin: B } });
 ok(r.status() === 403 || r.status() === 401, 'quien está de baja ya no puede proponer ni apoyar', r.status());
 ok(errores.length === 0, 'sin errores en la consola del navegador', errores.join(' | '));

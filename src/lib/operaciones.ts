@@ -5,7 +5,7 @@ import { esDemo } from './modo';
 import { puedoVotar, FUENTE_VOTO, PLAZOS, fechaLarga, hoyMadrid } from './voto';
 import { AMBITOS, TEMA_NUEVO, tituloTema } from './creadores';
 import { TEMAS } from './programa';
-import { limpiarPersona, publicadas } from './propuestas';
+import { limpiarPersona, publicable, publicadas } from './propuestas';
 import { ORIGEN } from './modo';
 import { decidir, demandaDeSenales, evaluarHook, generarGuion, puntuar, revisarLimites, type PatronId } from './estudio';
 import { enviarGmail, listaPrueba } from './correo';
@@ -248,20 +248,29 @@ export const MANEJADORES: Record<string, Manejador> = {
     exigir(decision === 'publicar' || decision === 'descartar', 'La decisión es «publicar» o «descartar».');
     exigir(pr.estado === 'recibida' || pr.estado === 'publicada' || pr.estado === 'descartada', 'Esa propuesta ya no se puede decidir.');
     const motivo = String(p.motivo ?? '').trim().slice(0, 300) || null;
-    if (decision === 'publicar') exigir(String(pr.titulo ?? '').trim().length >= 8, 'Ponle un título antes de publicarla (operación 13.03).');
+    if (decision === 'publicar') {
+      exigir(publicable(pr), 'Lo que llega por PEPE o por WhatsApp es buzón y no se publica: su autor no ha dado el consentimiento. Pídele que la cree en Creadores de propuestas.');
+      exigir(String(pr.titulo ?? '').trim().length >= 8, 'Ponle un título antes de publicarla (operación 13.03).');
+    }
     if (decision === 'descartar') await q('DELETE FROM apoyos WHERE propuesta_id = $1', [pr.id]);
     const estado = decision === 'publicar' ? 'publicada' : 'descartada';
     await q('UPDATE propuestas SET estado = $1, decidida_por = $2, decidida_en = now(), nota_direccion = $3 WHERE id = $4', [estado, ctx.actor, motivo, pr.id]);
-    await q(`INSERT INTO aprobaciones (tipo, ref_id, decision, motivo, actor) VALUES ('propuesta',$1,$2,$3,$4)`, [pr.id, decision, motivo, ctx.actor]);
+    const ap = await uno<{ id: number }>(`INSERT INTO aprobaciones (tipo, ref_id, decision, motivo, actor) VALUES ('propuesta',$1,$2,$3,$4) RETURNING id`, [pr.id, decision, motivo, ctx.actor]);
     await auditar(ctx.actor, decision, 'voz', { propuesta: pr.id });
-    return { propuesta_id: pr.id, estado };
+    return { propuesta_id: pr.id, estado, aprobacion_id: ap!.id };
   },
 
-  // Dirección clasifica y titula; el texto es de quien lo escribió y no se toca.
+  // Dirección clasifica. El título y el texto de un miembro son suyos; el título solo se pone o se cambia en lo que no es de un miembro y no está publicado, para no cambiar lo que otros apoyaron.
   '13.03': async (p, ctx) => {
     const pr = await uno('SELECT * FROM propuestas WHERE id = $1', [Number(p.propuesta_id)]);
     exigir(pr, 'No existe esa propuesta.');
-    const titulo = p.titulo === undefined ? pr.titulo : String(p.titulo).replace(/\s+/g, ' ').trim().slice(0, 120) || null;
+    let titulo = pr.titulo;
+    if (p.titulo !== undefined && String(p.titulo).replace(/\s+/g, ' ').trim() !== String(pr.titulo ?? '')) {
+      exigir(!pr.persona_id, 'El título lo escribió un miembro: Dirección no lo cambia. Puedes clasificarla, descartarla con un motivo o borrarla.');
+      exigir(pr.estado !== 'publicada', 'No se cambia el título de una propuesta publicada: quien la apoyó, apoyó ese título.');
+      titulo = String(p.titulo).replace(/\s+/g, ' ').trim().slice(0, 120);
+      exigir((titulo.match(/[\p{L}\p{N}]/gu) ?? []).length >= 8, 'El título necesita al menos 8 letras.');
+    }
     const tema = p.tema === undefined ? pr.tema : String(p.tema) === TEMA_NUEVO || !p.tema ? null : String(p.tema);
     exigir(tema === null || TEMAS.some((t) => t.id === tema), 'Ese tema no existe.');
     const ambito = p.ambito === undefined ? pr.ambito : String(p.ambito) || null;

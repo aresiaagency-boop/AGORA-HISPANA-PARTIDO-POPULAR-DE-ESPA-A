@@ -2,12 +2,21 @@
 // no quién lo dio: Dirección ve recuentos, nunca una lista de nombres junto a lo que cada uno apoya.
 import { createHmac } from 'node:crypto';
 import { q, uno } from './db';
-import { sha256 } from './auth';
+import { authLista, rolDe, sha256 } from './auth';
 import { TEMAS } from './programa';
 import { FINALIDADES, VERSION_TEXTOS } from './textos';
 
-export const huellaApoyo = (propuestaId: number, personaId: string) =>
-  createHmac('sha256', process.env.AUTH_SECRET ?? '').update(`apoyo:${propuestaId}:${personaId}`).digest('base64url').slice(0, 32);
+// La huella depende de AUTH_SECRET: si esa variable cambia, las huellas antiguas dejan de reconocerse. Sin secreto no se calcula ninguna.
+export function huellaApoyo(propuestaId: number, personaId: string): string {
+  if (!authLista()) throw new Error('Falta AUTH_SECRET: sin él no se registran apoyos.');
+  return createHmac('sha256', process.env.AUTH_SECRET ?? '').update(`apoyo:${propuestaId}:${personaId}`).digest('base64url').slice(0, 32);
+}
+
+/** Se puede publicar lo que escribió un miembro con su consentimiento, el equipo o la semilla. Lo que llega por PEPE o WhatsApp es buzón: no se publica. */
+export function publicable(pr: Record<string, unknown>): boolean {
+  const autor = String(pr.autor ?? '');
+  return !!pr.persona_id || autor === 'semilla' || (autor.includes('@') && rolDe(autor) !== 'persona');
+}
 
 export async function consienteParticipar(personaId: string): Promise<boolean> {
   const c = await uno<{ otorgado: boolean }>(`SELECT otorgado FROM consentimientos WHERE persona_id = $1 AND finalidad = 'participacion' ORDER BY id DESC LIMIT 1`, [personaId]);
@@ -52,14 +61,12 @@ export const mias = (personaId: string) =>
   q<{ id: number; titulo: string | null; texto: string; tema: string | null; estado: string; nota_direccion: string | null; apoyos: number }>(
     `SELECT p.id, p.titulo, p.texto, p.tema, p.estado, p.nota_direccion, (SELECT count(*)::int FROM apoyos a WHERE a.propuesta_id = p.id) AS apoyos FROM propuestas p WHERE p.persona_id = $1 ORDER BY p.id DESC`, [personaId]);
 
-/** Baja o borrado: se quitan sus apoyos y se retiran sus propuestas. La baja se ejecuta siempre, también aquí. */
+/** Baja o borrado: se quitan sus apoyos y se borran sus propuestas y lo que escribió al buzón, con su texto. La baja se ejecuta siempre, también aquí. */
 export async function limpiarPersona(personaId: string, email: string): Promise<void> {
   const ids = (await q<{ id: number }>('SELECT DISTINCT propuesta_id AS id FROM apoyos')).map((x) => x.id);
   if (ids.length) {
     const huellas = ids.map((id) => huellaApoyo(id, personaId));
     await q(`DELETE FROM apoyos WHERE huella IN (${huellas.map((_, i) => `$${i + 1}`).join(',')})`, huellas);
   }
-  const suyas = await q<{ id: number }>(`UPDATE propuestas SET estado = 'retirada', persona_id = NULL, autor = 'baja' WHERE persona_id = $1 RETURNING id`, [personaId]);
-  for (const s of suyas) await q('DELETE FROM apoyos WHERE propuesta_id = $1', [s.id]);
-  await q(`UPDATE propuestas SET autor = 'baja' WHERE autor = $1`, [email]);
+  await q('DELETE FROM propuestas WHERE persona_id = $1 OR autor = $2', [personaId, email]);
 }

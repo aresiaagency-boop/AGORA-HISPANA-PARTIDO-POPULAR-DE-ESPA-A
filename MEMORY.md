@@ -157,3 +157,11 @@ Construida la beta completa: consola con 21 secciones, Mission Control en vivo c
 - Lección: una clase CSS nueva con el nombre de una vieja (`.barras` era el minigráfico de la Visión, con altura fija de 64 px) recorta el contenido sin dar error. Buscar el nombre antes de usarlo. El texto de un `h3` sale en mayúsculas por CSS: en pruebas de navegador, comparar sin distinguir mayúsculas.
 - Lección: el ejemplo de carga de una operación se pinta en la página de su sección; una prueba que busca ese mismo texto en el HTML da falso positivo.
 - 69 comprobaciones e2e, 25 del camino, 31 de Creadores y CRM, 11 de humo en comunidad.
+
+#### Primera verificación de la 3.3.0: NO APTA (commit 0329051)
+- Bloqueo: en el formulario de propuesta el texto del consentimiento no se podía leer. `.creador input { width: 100% }` alcanzaba a la casilla, que ocupaba toda la fila y echaba el texto fuera del panel. Lección: una regla para `input` tiene que excluir casillas (`:not([type=checkbox])`), y el desborde se mide con el formulario abierto.
+- Altos: (1) `apoyos.creado` junto a la fecha del consentimiento permitía deducir quién apoyó qué sin el secreto: el apoyo ya no lleva fecha. (2) Los textos prometían más de lo que hay: ahora dicen que quien administra el sistema podría recalcular la huella. (3) PEPE guardaba propuestas con el correo del autor, sin consentimiento ni tope, y se podían publicar: PEPE ya no guarda, guía a Creadores, y lo que es buzón no se publica. (4) Dirección podía cambiar el título de una propuesta publicada conservando sus apoyos: el título de un miembro no se toca.
+- Medios: la guía relacionaba por palabras sueltas («prohibir» → inmigración): ahora solo cuenta la palabra clave del tema y las medidas que enseña son las tres primeras, en su orden. La baja dejaba el texto de las propuestas a la vista: ahora las borra. Las pruebas no vigilaban las líneas rojas: añadidas en e2e, en el recorrido de navegador y en evals que leen el código.
+- La migración 005 se corrigió antes de aplicarse en ninguna base que persista (staging va en memoria). Usa `IF NOT EXISTS`.
+- `VERSION_TEXTOS` pasa a `v2-2026-12` por la finalidad nueva.
+- 77 comprobaciones e2e, 25 del camino, 33 de Creadores y CRM.
